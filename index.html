@@ -71,7 +71,36 @@ h1{letter-spacing:.3px}
 #buyBar,#bidBar{background:linear-gradient(90deg,#16a34a,#4ade80)!important;box-shadow:0 0 10px rgba(34,197,94,.5)}
 #sellBar,#askBar{background:linear-gradient(90deg,#f87171,#dc2626)!important;box-shadow:0 0 10px rgba(239,68,68,.5)}
 #rec{background:linear-gradient(90deg,#fff,#cbd5e1);-webkit-background-clip:text;background-clip:text;color:transparent}
-@media (prefers-reduced-motion:reduce){.ring svg{animation:none}}
+#stk{border:1px solid rgba(234,179,8,.28);display:flex;flex-direction:column;gap:10px}
+#stk[data-v="UP"]{border-color:rgba(74,222,128,.6);box-shadow:0 0 26px rgba(34,197,94,.28),0 10px 30px rgba(0,0,0,.35)}
+#stk[data-v="DOWN"]{border-color:rgba(248,113,113,.6);box-shadow:0 0 26px rgba(239,68,68,.28),0 10px 30px rgba(0,0,0,.35)}
+#stkBig{font-family:"Space Grotesk",Inter,sans-serif;font-size:34px;font-weight:700;line-height:1.05;color:var(--none);text-shadow:0 0 16px currentColor}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.chip{font:700 9.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2px;padding:8px 0;text-align:center;white-space:nowrap;border-radius:8px;border:1px solid #334155;color:var(--dim);background:rgba(255,255,255,.03);transition:all .4s}
+.chip.no{opacity:.55}
+.chip.veto{border-color:#d97706;color:#fbbf24;background:rgba(217,119,6,.10)}
+.chip.fu{background:rgba(34,197,94,.20);border-color:#4ade80;color:#4ade80;box-shadow:0 0 12px rgba(34,197,94,.5)}
+.chip.fd{background:rgba(239,68,68,.20);border-color:#f87171;color:#f87171;box-shadow:0 0 12px rgba(239,68,68,.5)}
+.segs{display:grid;grid-template-columns:repeat(15,1fr);gap:3px}
+.sg{height:9px;border-radius:3px;background:#26303a}
+.sg.w{background:rgba(234,179,8,.35)} .sg.w.past{background:#eab308;box-shadow:0 0 6px rgba(234,179,8,.6)}
+.sg.past{background:#3b4652}
+.sg.now{background:#22c55e!important;box-shadow:0 0 10px rgba(34,197,94,.9);animation:blink 1.2s ease-in-out infinite}
+.sg.lock{outline:2px solid #fff;outline-offset:1px}
+@keyframes blink{50%{opacity:.45}}
+.boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bx{background:rgba(0,0,0,.25);border:1px solid #26303a;border-radius:10px;padding:7px 8px}
+.bx .k{font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+.bx .v{font-size:17px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.gauge{background:rgba(0,0,0,.22);border:1px solid #26303a;border-radius:14px;padding:8px 8px 10px;text-align:center}
+.gauge svg{width:100%;height:auto;display:block}
+.gv{font-family:"Space Grotesk",Inter,sans-serif;font-size:24px;font-weight:700;margin-top:-6px;text-shadow:0 0 12px currentColor}
+.gl{font-size:10px;letter-spacing:.8px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.tf{display:grid;grid-template-columns:52px 1fr 40px;gap:8px;align-items:center;font-size:11px}
+.tfb{position:relative;height:8px;border-radius:4px;background:#26303a;overflow:hidden}
+.tfb i{position:absolute;top:0;bottom:0}
+@media (prefers-reduced-motion:reduce){.ring svg{animation:none}.sg.now{animation:none}}
 </style>
 </head>
 <body>
@@ -93,13 +122,40 @@ h1{letter-spacing:.3px}
     </div>
   </div>
 
+  <div class="card" id="stk">
+    <div class="row"><b style="font-size:15px;white-space:nowrap">Stack call <span style="font-size:11px;font-weight:700;color:var(--bg);background:#eab308;border-radius:6px;padding:1px 6px;vertical-align:2px">TEST</span></b><span id="stkWhen" class="dim mono" style="font-size:11px;text-align:right"></span></div>
+    <div id="stkBig">–</div>
+    <div id="stkSub" class="dim" style="font-size:13px;margin-top:-4px">&nbsp;</div>
+    <div class="chips" id="chips"></div>
+    <div>
+      <div class="segs" id="segs"></div>
+      <div class="row dim mono" style="font-size:10px;margin-top:4px"><span>START</span><span style="color:#eab308">CALL WINDOW · MIN 1–7</span><span>END</span></div>
+    </div>
+    <div class="boxes" id="stkBoxes"></div>
+    <div id="stkWhy" class="dim mono" style="font-size:11px;line-height:1.45">&nbsp;</div>
+    <div class="note">Checks minutes 1–7, locks the first rule that passes. Chips show each rule live. Untested · scorecard in Record decides.</div>
+  </div>
+
   <div class="card" id="early" style="display:flex;flex-direction:column;gap:6px">
     <div class="row"><b style="font-size:15px;white-space:nowrap">Early call <span style="font-size:11px;font-weight:700;color:var(--bg);background:var(--dim);border-radius:6px;padding:1px 6px;vertical-align:2px">TEST</span></b><span id="eWhen" class="dim" style="font-size:12px;text-align:right"></span></div>
     <div id="eCall" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none)">–</div>
     <div id="eWhy" class="dim" style="font-size:13px">&nbsp;</div>
     <div id="eEdge" style="font-size:14px;font-weight:700">&nbsp;</div>
-    <div id="stack" style="font-size:13px;border-top:1px solid var(--line);padding-top:8px">&nbsp;</div>
     <div class="note">Untested · locks in at minute 2 · its own scorecard in Record decides if it's any good. The ring above stays the main call.</div>
+  </div>
+
+  <div class="card" id="meters" style="display:flex;flex-direction:column;gap:10px">
+    <div class="row"><b style="font-size:15px">Meters</b><span class="dim mono" style="font-size:11px">display only · don't change the calls</span></div>
+    <div class="grid">
+      <div class="gauge"><div class="k dim mono">PRESSURE</div><svg id="gP" viewBox="0 0 160 96"></svg><div class="gv" id="gPv">–</div><div class="gl" id="gPl">&nbsp;</div></div>
+      <div class="gauge"><div class="k dim mono">FLIP RISK</div><svg id="gF" viewBox="0 0 160 96"></svg><div class="gv" id="gFv">–</div><div class="gl" id="gFl">&nbsp;</div></div>
+    </div>
+    <div id="tfBars" style="display:flex;flex-direction:column;gap:5px"></div>
+    <div class="boxes" id="flipBoxes"></div>
+    <div>
+      <div class="row dim mono" style="font-size:10px"><span>THIS WINDOW</span><span><span style="color:#60a5fa">━ pressure</span> &nbsp; <span style="color:#f59e0b">━ flip risk</span></span></div>
+      <svg id="mHist" width="100%" height="90" viewBox="0 0 320 90" preserveAspectRatio="none"></svg>
+    </div>
   </div>
 
   <div class="card">
@@ -259,8 +315,8 @@ function openStreams() {
     w.onclose = () => { if (coin === myCoin) setTimeout(() => { if (coin === myCoin && streams[name] === w) start(name, url, sub, parse); }, 3000); };
   };
   start("Coinbase", "wss://ws-feed.exchange.coinbase.com",
-        {type: "subscribe", product_ids: [C.cb], channels: ["ticker"]},
-        d => d.type === "ticker" ? +d.price : 0);
+        {type: "subscribe", product_ids: [C.cb], channels: ["ticker", "matches"]},
+        d => { if (d.type === "match" || d.type === "last_match") { tapeAdd(d.trade_id, d.time, d.size, d.side); return 0; } return d.type === "ticker" ? +d.price : 0; });
   start("Kraken", "wss://ws.kraken.com/v2",
         {method: "subscribe", params: {channel: "ticker", symbol: [C.ks]}},
         d => d.channel === "ticker" && Array.isArray(d.data) && d.data[0] ? +d.data[0].last : 0);
@@ -299,9 +355,28 @@ async function loadOtherCandles() {
     for (const [t, o] of pick(await getJSON(url))) exOpen[name].set(t, o);
   }));
 }
+// ---- trade tape: buy vs sell volume per minute, kept while the app is open (for the pressure meter)
+const tape = new Map(), seenT = new Set(); let tapeStart = null;
+function tapeAdd(id, time, size, side) {   // Coinbase "side" is the resting order: "sell" = a buyer hit it
+  if (id != null) { if (seenT.has(id)) return; seenT.add(id); if (seenT.size > 20000) seenT.clear(); }
+  const t = Date.parse(time), m = Math.floor(t / MIN) * MIN;
+  if (!(t > 0) || Date.now() - t > 61 * MIN) return;
+  const b = tape.get(m) || {b: 0, s: 0}; if (side === "sell") b.b += +size; else b.s += +size; tape.set(m, b);
+  if (tapeStart == null || m < tapeStart) tapeStart = m;
+  for (const k of tape.keys()) if (k < Date.now() - 61 * MIN) tape.delete(k);
+}
+function flowScore(mins) {   // -100 all selling ... +100 all buying, over the last `mins` minutes
+  const from = Math.floor((Date.now() - mins * MIN) / MIN) * MIN;
+  if (tapeStart == null || tapeStart > from + MIN) return null;      // not enough data yet
+  let b = 0, s = 0;
+  for (const [k, v] of tape) if (k >= from) { b += v.b; s += v.s; }
+  return b + s > 0 ? {score: 100 * (b - s) / (b + s), b, s} : null;
+}
+const tapeMins = () => tapeStart == null ? 0 : Math.round((Date.now() - tapeStart) / MIN);
 async function loadFlow() {   // who is hitting whom: Coinbase "side" is the resting (maker) order's side
   try {
     const d = await getJSON(CB + "/trades?limit=1000");
+    for (const t of d) tapeAdd(t.trade_id, t.time, t.size, t.side);
     const cut = Date.now() - 2 * MIN;
     let buy = 0, sell = 0;
     for (const t of d) {
@@ -351,6 +426,18 @@ async function loadKalshi() {
     kal = m ? {ticker: m.ticker, target: +m.floor_strike || null, bid: cents(m, "yes_bid"), ask: cents(m, "yes_ask"), end} : null;
     kalOK = true;
   } catch (e) { kal = null; kalOK = false; }
+}
+let kbook = null;   // Kalshi order book lean: money bidding for Up vs for Down
+async function loadKBook() {
+  if (!kal || !kal.ticker) { kbook = null; return; }
+  try {
+    const d = await kget(`/markets/${kal.ticker}/orderbook`);
+    const ob = d.orderbook || {};
+    const side = (a, b) => (ob[a] || ob[b] || []).map(([p, q]) => [p > 1 ? +p / 100 : +p, +q]);
+    const sum = l => l.slice(-20).reduce((t, [p, q]) => t + p * q, 0);
+    const up = sum(side("yes", "yes_dollars")), dn = sum(side("no", "no_dollars"));
+    kbook = up + dn > 0 ? {up, dn, score: 100 * (up - dn) / (up + dn)} : null;
+  } catch (e) { kbook = null; }
 }
 async function loadKalshiResults() {
   try {
@@ -646,17 +733,157 @@ function paperTable() {
     <p class="note" style="margin-top:6px">$1 shares, after Kalshi's fees. "Hold" keeps the share to the end; "Cash 90¢" sells it if the price reached 90¢ first (checked once a minute). His filters: no shares under 50¢, nothing over 80% sure, and skip big gaps when the bot isn't confident.</p></details>`;
 }
 function stackOf(w) { if (!w || !w.st) return null; return w.st; }
-function drawStack(ws) {
-  const st = server && server.windows ? stackOf(server.windows[ws]) : null, el = (Date.now() - ws) / MIN;
-  let html;
-  if (!relay || !server || server.error) html = `<span class="dim">Stack call: needs the relay.</span>`;
-  else if (st && st.out) html = `<b>Stack: stay out.</b> <span class="dim">${st.why || ""}</span>`;
-  else if (st) {
-    const c = st.side === "UP" ? "u" : "d";
-    html = `<b>Stack:</b> <b class="${c}">${st.side}</b> via ${st.rule} at min ${st.m} · ${Math.round(st.ps * 100)}%` +
-      (st.pick ? ` · paper buy at ${st.pick.cost}¢` : ` · <span class="dim">no paper buy (price outside his gates)</span>`);
-  } else html = el < 1 ? `<span class="dim">Stack: starts checking at minute 1.</span>` : el < 8 ? `<span class="dim">Stack: checking every minute until min 7… no rule has fired yet.</span>` : `<span class="dim">Stack: no record for this window.</span>`;
-  $("stack").innerHTML = html;
+const RULES = ["TREND", "SCORER", "LAG", "FLIP", "RETEST", "FALLBACK"];
+function stackLive(ws, now, target, px, k, pMain, pE) {   // mirrors the relay's rules on live data
+  const sR = vol1m(), el = (now - ws) / MIN, cur = minuteNow();
+  const norm = (back, mins) => { const c0 = closeAgo(back); return c0 ? Math.log(px / c0) / (sR * Math.sqrt(mins)) : 0; };
+  const m3 = norm(3, 3), ret15 = norm(15, 15), ret60 = norm(60, 60);
+  const F = flow ? (flow.buy - flow.sell) / (flow.buy + flow.sell) : 0;
+  const dist = Math.log(px / target) / (sR * Math.sqrt(15)), onSide = dist >= 0 ? "UP" : "DOWN";
+  let touches = 0;
+  for (const [t, c] of candles) if (t >= ws && c.l <= target && target <= c.h) touches++;
+  const c2 = cur - 2 * MIN >= ws ? candles.get(cur - 2 * MIN) : null;
+  const crossed = !!c2 && Math.sign(c2.c - target) !== 0 && Math.sign(c2.c - target) !== Math.sign(px - target);
+  const last = candles.get(cur - MIN);
+  const lastAway = !!last && cur - MIN >= ws && Math.abs(last.c - target) > Math.abs(last.o - target) && Math.sign(last.c - target) === Math.sign(px - target);
+  const sp = (pu, side) => side === "UP" ? pu : 1 - pu;
+  const veto = side => { const g = side === "UP" ? 1 : -1, v = []; if (ret60 * g <= -0.3) v.push(`regime veto (1h ${ret60.toFixed(2)}σ)`); if (F * g <= -0.4) v.push(`pressure veto`); return v; };
+  const tests = {
+    TREND: () => Math.abs(ret15) >= 1 && Math.sign(ret15) === Math.sign(dist) && sp(pMain, onSide) >= 0.55 ? onSide : `15m move ${ret15.toFixed(2)}σ`,
+    SCORER: () => pE >= 0.62 ? "UP" : pE <= 0.38 ? "DOWN" : `score ${Math.round(pE * 100)}%`,
+    LAG: () => {
+      if (!k || !k.bid || !k.ask || k.ask - k.bid > 3) return "no clean Kalshi price";
+      const e = edges(Math.round(pMain * 100), k);
+      return e.up >= 2.5 && e.up >= e.down ? "UP" : e.down >= 2.5 ? "DOWN" : `edge ${Math.max(e.up, e.down).toFixed(1)}¢`;
+    },
+    FLIP: () => crossed && Math.sign(m3) === Math.sign(dist) && Math.abs(m3) >= 0.3 ? onSide : crossed ? "cross, weak momentum" : "no cross",
+    RETEST: () => touches >= 2 && Math.abs(dist) >= 0.3 && lastAway ? onSide : `${touches} touches`,
+    FALLBACK: () => el < 4 ? "too early" : pMain >= 0.62 ? "UP" : pMain <= 0.38 ? "DOWN" : "too close",
+  };
+  const out = [];
+  let first = null;
+  for (const name of RULES) {
+    const r = tests[name]();
+    if (r !== "UP" && r !== "DOWN") { out.push({name, st: "no", why: r}); continue; }
+    const v = name === "LAG" ? [] : veto(r);
+    if (v.length) { out.push({name, st: "veto", side: r, why: v.join(", ")}); continue; }
+    out.push({name, st: "fire", side: r});
+    if (!first) first = {name, side: r};
+  }
+  return {rules: out, first, el};
+}
+let stLive = null;
+function drawStack(ws, now, open, px, k, pMain) {
+  if (!open || !px) return;
+  const E = earlyFor(ws, now, open, px);
+  stLive = stackLive(ws, now, open, px, k, pMain, E.p);
+  const el = (now - ws) / MIN, h = hist[ws] = hist[ws] || {};
+  const st = server && server.windows && server.windows[ws] ? server.windows[ws].st : null;
+  const lockM = st && st.side ? st.m : null;
+  // big verdict
+  let big, color = "var(--none)", sub = "", v = "none";
+  if (st && st.side) { big = `${st.side} via ${st.rule}`; color = st.side === "UP" ? "var(--upt)" : "var(--downt)"; v = st.side; sub = `Locked at minute ${st.m} · ${Math.round(st.ps * 100)}% sure`; }
+  else if (st && st.out) { big = "STAY OUT"; color = "#fbbf24"; sub = "No rule passed by minute 7, holding cash"; }
+  else if (el < 1) { big = "WAITING"; sub = "Starts checking at minute 1"; }
+  else if (el < 8) {
+    big = "CHECKING…";
+    sub = stLive.first ? `Live: ${stLive.first.name} would lock ${stLive.first.side} at the next check` : "No rule passing yet";
+    if (!relay || !server || server.error) sub += " · relay needed for the official call";
+  } else { big = "NO CALL"; sub = "The relay didn't record this window"; }
+  $("stkBig").textContent = big; $("stkBig").style.color = color; $("stkSub").textContent = sub; $("stk").dataset.v = v;
+  $("stkWhen").textContent = `MIN ${Math.min(15, Math.floor(el) + 1)} / 15`;
+  // chips: the locked rule glows; before a lock, live states
+  $("chips").innerHTML = stLive.rules.map(r => {
+    let cls = r.st === "fire" ? (r.side === "UP" ? "fu" : "fd") : r.st;
+    if (st && st.side) cls = r.name === st.rule ? (st.side === "UP" ? "fu" : "fd") : "no";
+    if (st && st.out) cls = r.st === "veto" ? "veto" : "no";
+    const arrow = (st && st.side && r.name === st.rule) ? (st.side === "UP" ? " ▲" : " ▼") : (!st && r.st === "fire") ? (r.side === "UP" ? " ▲" : " ▼") : "";
+    return `<span class="chip ${cls}">${r.name}${arrow}</span>`;
+  }).join("");
+  // 15-minute bar
+  const cur = Math.floor(el);
+  $("segs").innerHTML = Array.from({length: 15}, (_, i) => {
+    const c = ["sg"];
+    if (i >= 1 && i <= 7) c.push("w");
+    if (i < cur) c.push("past");
+    if (i === cur) c.push("now");
+    if (lockM != null && i === lockM) c.push("lock");
+    return `<div class="${c.join(" ")}"></div>`;
+  }).join("");
+  // paper buy boxes
+  const pk = st && st.pick;
+  if (pk) {
+    const sideBid = k && k.bid && k.ask ? (pk.side === "UP" ? k.bid : 100 - k.ask) : null;
+    if (sideBid != null) h.stPeak = Math.max(h.stPeak || 0, sideBid);
+    const to = sideBid != null ? 90 - sideBid : null;
+    const bx = (kk, vv, cls = "") => `<div class="bx"><div class="k dim">${kk}</div><div class="v ${cls}">${vv}</div></div>`;
+    $("stkBoxes").innerHTML = bx("Entry", pk.cost + "¢") + bx("Bid now", sideBid != null ? sideBid + "¢" : "–", sideBid != null ? (sideBid >= pk.cost ? "u" : "d") : "") +
+      bx("Peak", h.stPeak ? h.stPeak + "¢" : "–") + bx("To 90¢", pk.c90 || (to != null && to <= 0) ? "HIT" : to != null ? to + "¢" : "–", pk.c90 || (to != null && to <= 0) ? "u" : "");
+  } else $("stkBoxes").innerHTML = st && st.side ? `<div class="dim" style="grid-column:1/-1;font-size:12px">No paper buy: price was outside his gates (50–80¢, not over 80% sure, no overpaying).</div>` : "";
+  // reasons, like his "gate blocked" line
+  const why = st && st.side ? "" : st && st.out && st.why ? st.why : stLive.rules.filter(r => r.st !== "fire").map(r => `${r.name}${r.side ? " " + r.side : ""}: ${r.why}`).join("; ");
+  $("stkWhy").textContent = why ? "▸ " + why : " ";
+}
+// ---------------------------------------------------------------- meters (display only)
+function arcPath(cx, cy, r, a0, a1) {
+  const p = a => [cx + r * Math.cos(Math.PI * (1 - a)), cy - r * Math.sin(Math.PI * (1 - a))];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+function drawGauge(id, frac, stops) {   // frac 0..1 along a half circle; stops = colors left->right
+  const n = stops.length, cx = 80, cy = 82, r = 64;
+  let h = `<path d="${arcPath(cx, cy, r, 0, 1)}" stroke="#26303a" stroke-width="12" fill="none" stroke-linecap="round"/>`;
+  for (let i = 0; i < n; i++) h += `<path d="${arcPath(cx, cy, r, i / n + 0.004, (i + 1) / n - 0.004)}" stroke="${stops[i]}" stroke-width="12" fill="none" opacity=".9"/>`;
+  if (frac != null) {
+    const f = Math.max(0, Math.min(1, frac)), a = Math.PI * (1 - f), nx = cx + 52 * Math.cos(a), ny = cy - 52 * Math.sin(a);
+    h += `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#f3f5f7" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#0a0e13" stroke="#f3f5f7" stroke-width="2.5"/>`;
+  }
+  $(id).innerHTML = h;
+}
+const mHist = {};   // window start -> [[t, pressure, flip]]
+function drawMeters(ws, now, open, px, k, p) {
+  // pressure: average of trade flow (1/5/15/60 min) and Kalshi's book
+  const tfs = [[1, "1m"], [5, "5m"], [15, "15m"], [60, "60m"]].map(([m, l]) => [l, flowScore(m)]);
+  const parts = tfs.map(([, f]) => f && f.score).filter(x => x != null);
+  if (kbook) parts.push(kbook.score);
+  const P = parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
+  drawGauge("gP", P == null ? null : (P + 100) / 200, ["#dc2626", "#f97316", "#eab308", "#84cc16", "#22c55e"]);
+  $("gPv").textContent = P == null ? "–" : (P > 0 ? "+" : "") + Math.round(P);
+  $("gPv").style.color = P == null ? "var(--none)" : P > 15 ? "var(--upt)" : P < -15 ? "var(--downt)" : "#eab308";
+  $("gPl").textContent = P == null ? "LOADING" : P > 40 ? "BUYERS IN CONTROL" : P > 15 ? "BUYERS LEAN" : P < -40 ? "SELLERS IN CONTROL" : P < -15 ? "SELLERS LEAN" : "BALANCED";
+  $("gPl").style.color = $("gPv").style.color;
+  const bar = (label, sc, note) => {
+    const w = sc == null ? 0 : Math.abs(sc) / 2, left = sc == null ? 50 : sc >= 0 ? 50 : 50 - w;
+    const col = sc == null ? "#3b4652" : sc >= 0 ? "#22c55e" : "#ef4444";
+    return `<div class="tf"><span class="dim mono">${label}</span><div class="tfb"><i style="left:50%;width:1px;background:#64748b"></i><i style="left:${left}%;width:${w}%;background:${col};box-shadow:0 0 8px ${col}"></i></div><span class="mono" style="text-align:right;color:${sc == null ? "var(--dim)" : col}">${sc == null ? note : (sc > 0 ? "+" : "") + Math.round(sc)}</span></div>`;
+  };
+  $("tfBars").innerHTML = `<div class="dim mono" style="font-size:10px">BUY vs SELL · trades by timeframe + Kalshi's book</div>` + tfs.map(([l, f]) => bar(l, f && f.score, "…")).join("") + bar("Kalshi", kbook && kbook.score, "–") +
+    `<div class="dim mono" style="font-size:10px">${tapeMins()} min of trades collected while the app is open · 15m/60m fill in over time</div>`;
+  // flip risk: chance the side that's winning now ends up losing
+  const win = px >= open ? "UP" : "DOWN", flip = 100 * (win === "UP" ? 1 - p : p);
+  drawGauge("gF", flip / 100 * 2 > 1 ? 1 : flip / 50, ["#22c55e", "#84cc16", "#eab308", "#f97316", "#dc2626"]);
+  $("gFv").textContent = Math.round(flip) + "%";
+  const fl = flip >= 40 ? "COIN FLIP" : flip >= 25 ? "DANGER" : flip >= 10 ? "WATCH" : "LOCKED IN";
+  const fc = flip >= 40 ? "var(--downt)" : flip >= 25 ? "#f97316" : flip >= 10 ? "#eab308" : "var(--upt)";
+  $("gFv").style.color = fc; $("gFl").textContent = `${fl} · ${win} winning`; $("gFl").style.color = fc;
+  const L = Math.max((ws + WIN - now) / MIN, 0.05), z = Math.abs(Math.log(px / open)) / (vol1m() * Math.sqrt(L));
+  const touch = Math.min(100, 200 * (1 - Phi(z)));
+  const mid = k && k.bid && k.ask ? (k.bid + k.ask) / 2 : null, mflip = mid == null ? null : win === "UP" ? 100 - mid : mid;
+  const bx = (kk, vv, c = "") => `<div class="bx"><div class="k dim">${kk}</div><div class="v ${c}" style="font-size:15px">${vv}</div></div>`;
+  $("flipBoxes").innerHTML = bx("Bot flip", Math.round(flip) + "%") + bx("Kalshi flip", mflip == null ? "–" : Math.round(mflip) + "%") +
+    bx("Gap", mflip == null ? "–" : (mflip - flip > 0 ? "+" : "") + Math.round(mflip - flip), mflip == null ? "" : Math.abs(mflip - flip) >= 5 ? "u" : "") + bx("Touch line", Math.round(touch) + "%");
+  // history this window
+  const H = mHist[ws] = mHist[ws] || [];
+  if (!H.length || now - H[H.length - 1][0] > 10000) H.push([now, P, flip]);
+  for (const kk of Object.keys(mHist)) if (+kk < ws) delete mHist[kk];
+  const X = t => 320 * (t - ws) / WIN, line = (i, f, col) => {
+    const pts = H.filter(r => r[i] != null).map(r => `${X(r[0]).toFixed(1)},${f(r[i]).toFixed(1)}`);
+    return pts.length > 1 ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px ${col})"/>` : "";
+  };
+  $("mHist").innerHTML = `<rect x="0" y="0" width="320" height="90" fill="rgba(0,0,0,.2)" rx="6"/>
+    <line x1="0" y1="45" x2="320" y2="45" stroke="#334155" stroke-dasharray="3 4"/>
+    <line x1="${X(ws + 7 * MIN)}" y1="0" x2="${X(ws + 7 * MIN)}" y2="90" stroke="rgba(234,179,8,.35)" stroke-dasharray="2 3"/>` +
+    line(1, v => 45 - v * 0.4, "#60a5fa") + line(2, v => 86 - v * 0.82, "#f59e0b");
 }
 const nyHour = t => +new Date(t).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", hour12: false}) % 24;
 const badHour = t => { const h = nyHour(t); return h === 8 || (h >= 15 && h < 20); };
@@ -786,7 +1013,8 @@ function update() {
   } else $("edge").textContent = "Type Polymarket's price to compare.";
 
   drawEarly(ws, now, open, px, k);
-  drawStack(ws);
+  drawStack(ws, now, open, px, k, p);
+  drawMeters(ws, now, open, px, k, p);
 
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
   lastCall = call;
@@ -841,7 +1069,7 @@ async function refreshPrice() {
   update();
 }
 async function refreshCandles() { await Promise.all([loadCandles(), loadOtherCandles(), loadYest(Math.floor(Date.now() / WIN) * WIN)]); resolveHistory(Date.now()); drawHistory(Date.now()); update(); }
-async function refreshDepth() { await Promise.all([loadFlow(), loadBook()]); update(); }
+async function refreshDepth() { await Promise.all([loadFlow(), loadBook(), loadKBook()]); update(); }
 async function refreshKalshi() { await loadKalshi(); update(); }
 async function refreshKalshiResults() { await loadKalshiResults(); resolveHistory(Date.now()); drawHistory(Date.now()); }
 
@@ -858,6 +1086,7 @@ function setCoin(c) {
   candles.clear(); ticks.length = 0; for (const n in exOpen) exOpen[n].clear();
   for (const k in kalRes) delete kalRes[k];
   for (const k in yestSd) delete yestSd[k];
+  tape.clear(); seenT.clear(); tapeStart = null; kbook = null;
   seenOpen = {}; kal = null; flow = null; book = null; livePx = {}; quotes = {}; price = null; cbPrice = null; lastCall = null;
   openStreams();
   KEY = C.key; try { hist = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { hist = {}; }
@@ -890,7 +1119,7 @@ refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(
 setInterval(tick, 1000);
 setInterval(refreshPrice, 5000);
 setInterval(refreshCandles, 30000);
-setInterval(refreshDepth, 15000);
+setInterval(refreshDepth, 10000);
 setInterval(refreshKalshi, 2000);
 setInterval(refreshKalshiResults, 60000);
 setInterval(refreshServer, 30000);
