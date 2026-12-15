@@ -115,7 +115,8 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <div class="row" style="margin-bottom:4px"><b style="font-size:15px">Record</b><button id="snd" type="button">Sound off</button></div>
     <div id="rec" style="font-size:18px;font-weight:800">At minute 5: no calls yet</div>
     <div id="recF" class="dim" style="font-size:13px">Final call: no calls yet</div>
-    <div id="paper" style="font-size:13px;margin:6px 0 8px;color:var(--ink)">Paper test vs Kalshi: no picks yet.</div>
+    <div id="paper247" style="font-size:13px;margin:8px 0 6px;color:var(--ink)"></div>
+    <div id="paper" style="font-size:13px;margin:6px 0 8px;color:var(--dim)">Paper test vs Kalshi: no picks yet.</div>
     <details style="margin:4px 0 10px"><summary style="font-size:14px;min-height:28px">Honesty check: does it win as often as it says?</summary>
       <table style="font-size:14px;margin-top:6px"><thead><tr><th>Bot said (min 5)</th><th>Really won</th><th>Windows</th></tr></thead><tbody id="honest"></tbody></table>
       <p class="note" style="margin-top:6px">The two columns should roughly match. Needs 30+ windows per row before it means much.</p>
@@ -311,6 +312,16 @@ const kfee = c => 7 * (c / 100) * (1 - c / 100);   // Kalshi taker fee in cents 
 function edges(fair, k) {   // what each side is worth to you after paying the price and the fee
   return {up: fair - k.ask - kfee(k.ask), down: k.bid - fair - kfee(100 - k.bid)};
 }
+let server = null;
+async function loadServer() {
+  if (!relay) { server = null; return; }
+  try {
+    const r = await fetch(relay + "/paper?coin=" + coin, {cache: "no-store"});
+    server = await r.json();
+    if (!r.ok && !server.error) server = null;
+  } catch (e) { server = null; }
+}
+async function refreshServer() { await loadServer(); drawHistory(Date.now()); }
 const kalNow = ws => kal && kal.end === ws + WIN ? kal : null;
 
 // ---------------------------------------------------------------- math
@@ -519,20 +530,20 @@ function score(rows, key) {
   const right = calls.filter(ws => hist[ws][key] === hist[ws].res).length;
   return calls.length ? `${right} of ${calls.length} right (${Math.round(100 * right / calls.length)}%)` : "no calls yet";
 }
-function paper(rows) {
+function paperFrom(items, title, empty) {
   const r = [];
-  for (const ws of rows) {
-    const k = hist[ws].pick;
-    if (!k) continue;
-    const right = k.side === hist[ws].res;
+  for (const it of items) {
+    const k = it.pick;
+    if (!k || !it.res) continue;
+    const right = k.side === it.res;
     r.push({right, pnl: (right ? 100 - k.cost : -k.cost) - (k.fee || kfee(k.cost))});
   }
-  if (!r.length) return "Paper test vs Kalshi: no picks yet (needs the app open at minute 5 with Kalshi prices).";
+  if (!r.length) return `<b>${title}:</b> ${empty}`;
   const n = r.length, won = r.filter(x => x.right).length, pnl = r.reduce((t, x) => t + x.pnl, 0);
   const wins = r.filter(x => x.right).map(x => x.pnl), losses = r.filter(x => !x.right).map(x => -x.pnl);
   const avg = a => a.length ? a.reduce((t, x) => t + x, 0) / a.length : null;
   const aw = avg(wins), al = avg(losses);
-  let lines = [`<b>Paper test vs Kalshi (minute 5):</b> ${n} picks · ${won} won (${Math.round(100 * won / n)}%) · ${pnl >= 0 ? "+" : "−"}$${(Math.abs(pnl) / 100).toFixed(2)} on $1 shares, after fees`];
+  let lines = [`<b>${title}:</b> ${n} picks · ${won} won (${Math.round(100 * won / n)}%) · ${pnl >= 0 ? "+" : "−"}$${(Math.abs(pnl) / 100).toFixed(2)} on $1 shares, after fees`];
   if (aw != null && al != null) {
     const be = Math.round(100 * al / (aw + al));
     lines.push(`Avg win +${aw.toFixed(0)}¢ · avg loss −${al.toFixed(0)}¢ → needs ${be}% wins to break even (has ${Math.round(100 * won / n)}%)`);
@@ -548,7 +559,16 @@ function drawHistory(now) {
   const rows = Object.keys(hist).map(Number).filter(ws => ws + WIN <= now && hist[ws].res).sort((a, b) => b - a);
   $("rec").textContent = "At minute 5: " + score(rows, "call5");
   $("recF").textContent = "Final call (easy, last seconds): " + score(rows, "call");
-  $("paper").innerHTML = paper(rows);
+  $("paper").innerHTML = paperFrom(rows.map(ws => hist[ws]), "Paper test, phone open (minute 5)", "no picks yet (needs the app open at minute 5 with Kalshi prices).");
+  let p247;
+  if (!relay) p247 = "<b>24/7 paper test:</b> needs the Kalshi relay set up.";
+  else if (!server) p247 = "<b>24/7 paper test:</b> can't reach the relay's results yet.";
+  else if (server.error) p247 = "<b>24/7 paper test:</b> the relay's storage isn't connected yet.";
+  else {
+    const all = Object.values(server.windows || {});
+    p247 = paperFrom(all, `24/7 paper test (relay, ${all.length} windows checked)`, "no finished picks yet. The relay checks at minute 5 of every window, even with your phone off.");
+  }
+  $("paper247").innerHTML = p247;
   const B = [[.5, .6], [.6, .7], [.7, .8], [.8, .9], [.9, 1.01]];
   $("honest").innerHTML = B.map(([lo, hi]) => {
     const w = rows.filter(ws => hist[ws].p5 != null && Math.max(hist[ws].p5, 1 - hist[ws].p5) >= lo && Math.max(hist[ws].p5, 1 - hist[ws].p5) < hi);
@@ -684,7 +704,7 @@ function setCoin(c) {
   $("tgt").value = ""; $("mkt").value = ""; $("chart").innerHTML = "";
   $("tgt").placeholder = c === "XRP" ? "e.g. 2.1834" : "e.g. 44407.12";
   for (const id of ["buyP", "sellP", "bidP", "askP", "flipV", "momV", "jumpV", "actV", "price", "move"]) $(id).textContent = "–";
-  showCoin(); drawHistory(Date.now()); update();
+  server = null; showCoin(); drawHistory(Date.now()); update(); refreshServer();
   refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(refreshKalshiResults);
 }
 $("cBTC").addEventListener("click", () => setCoin("BTC"));
@@ -699,19 +719,21 @@ $("relaySave").addEventListener("click", async () => {
   $("relayMsg").textContent = "Saved. Checking Kalshi…";
   await refreshKalshi(); await refreshKalshiResults();
   $("relayMsg").textContent = kalOK ? "Kalshi connected." : "Still can't reach Kalshi with that link.";
+  refreshServer();
 });
 $("clr").addEventListener("click", () => { hist = {}; save(); drawHistory(Date.now()); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (!liveNames().length) openStreams(); refreshKalshi(); refreshCandles(); refreshPrice(); refreshDepth(); refreshKalshiResults(); } });
 
 drawHistory(Date.now());
 openStreams();
-refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(refreshKalshiResults);
+refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(refreshKalshiResults).then(refreshServer);
 setInterval(tick, 1000);
 setInterval(refreshPrice, 5000);
 setInterval(refreshCandles, 30000);
 setInterval(refreshDepth, 15000);
 setInterval(refreshKalshi, 2000);
 setInterval(refreshKalshiResults, 60000);
+setInterval(refreshServer, 60000);
 }
 </script>
 </body>
