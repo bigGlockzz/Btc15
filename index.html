@@ -143,8 +143,8 @@ td{padding:6px 0;border-top:1px solid var(--line)}
 const $ = id => document.getElementById(id);
 const MIN = 60000, WIN = 15 * MIN, CONF = 0.60;
 const COINS = {
-  BTC: {cb: "BTC-USD", kr: "XBTUSD", bs: "btcusd", gm: "btcusd", kal: "KXBTC15M", dp: 2, key: "btc15_hist_v1"},
-  XRP: {cb: "XRP-USD", kr: "XRPUSD", bs: "xrpusd", gm: "xrpusd", kal: "KXXRP15M", dp: 4, key: "xrp15_hist_v1"},
+  BTC: {cb: "BTC-USD", kr: "XBTUSD", bs: "btcusd", gm: "btcusd", kal: "KXBTC15M", ks: "BTC/USD", dp: 2, key: "btc15_hist_v1"},
+  XRP: {cb: "XRP-USD", kr: "XRPUSD", bs: "xrpusd", gm: "xrpusd", kal: "KXXRP15M", ks: "XRP/USD", dp: 4, key: "xrp15_hist_v1"},
 };
 let coin = "BTC";
 try { const c = localStorage.getItem("btc15_coin"); if (COINS[c]) coin = c; } catch (e) {}
@@ -176,28 +176,73 @@ async function loadCandles() {
     src = "Bitstamp";
   } catch (e) {}
 }
-let blendSrc = [], cbPrice = null, livePx = {};
-async function loadPrice() {
+let blendSrc = [], cbPrice = null, livePx = {}, quotes = {}, streams = {}, lastFast = 0, lastTickPush = 0;
+function recompute() {   // blend the freshest quote from each exchange
+  const now = Date.now();
+  let ok = Object.entries(quotes).filter(([, q]) => now - q.t < 20000).map(([n, q]) => [n, q.p]);
+  if (!ok.length) return false;
+  const sorted = ok.map(x => x[1]).sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
+  ok = ok.filter(x => Math.abs(x[1] / med - 1) < 0.003);          // drop a feed that is way off
+  const cb = ok.find(x => x[0] === "Coinbase"); cbPrice = cb ? cb[1] : null;
+  livePx = Object.fromEntries(ok);
+  price = ok.reduce((t, x) => t + x[1], 0) / ok.length;
+  priceT = Math.max(...ok.map(x => quotes[x[0]].t));
+  blendSrc = ok.map(x => x[0]);
+  return true;
+}
+function noteTick() {
+  const now = Date.now(), ws = Math.floor(now / WIN) * WIN;
+  if (now - lastTickPush > 2000) { ticks.push([now, price, cbPrice]); if (ticks.length > 500) ticks.shift(); lastTickPush = now; }
+  if (!seenOpen[ws] && now - ws < 10000) seenOpen[ws] = price;
+}
+function onLiveTick() {   // called on every streamed trade; redraw at most twice a second
+  const now = Date.now();
+  if (now - lastFast < 500) return;
+  lastFast = now;
+  if (recompute()) { noteTick(); update(); }
+}
+function openStreams() {
+  for (const k in streams) { try { streams[k].onclose = null; streams[k].close(); } catch (e) {} }
+  streams = {};
+  const myCoin = coin;
+  const start = (name, url, sub, parse) => {
+    let w; try { w = new WebSocket(url); } catch (e) { return; }
+    streams[name] = w;
+    w.onopen = () => { try { w.send(JSON.stringify(sub)); } catch (e) {} };
+    w.onmessage = ev => {
+      try {
+        const p = parse(JSON.parse(ev.data));
+        if (p > 0 && coin === myCoin) { quotes[name] = {p, t: Date.now(), live: true}; onLiveTick(); }
+      } catch (e) {}
+    };
+    w.onclose = () => { if (coin === myCoin) setTimeout(() => { if (coin === myCoin && streams[name] === w) start(name, url, sub, parse); }, 3000); };
+  };
+  start("Coinbase", "wss://ws-feed.exchange.coinbase.com",
+        {type: "subscribe", product_ids: [C.cb], channels: ["ticker"]},
+        d => d.type === "ticker" ? +d.price : 0);
+  start("Kraken", "wss://ws.kraken.com/v2",
+        {method: "subscribe", params: {channel: "ticker", symbol: [C.ks]}},
+        d => d.channel === "ticker" && Array.isArray(d.data) && d.data[0] ? +d.data[0].last : 0);
+}
+const liveNames = () => Object.entries(quotes).filter(([, q]) => q.live && Date.now() - q.t < 10000).map(([n]) => n);
+async function loadPrice() {   // backup + exchanges without a stream
   const feeds = [
     ["Coinbase", CB + "/ticker", d => +d.price],
     ["Kraken", `https://api.kraken.com/0/public/Ticker?pair=${C.kr}`, d => +Object.values(d.result)[0].c[0]],
     ["Bitstamp", `https://www.bitstamp.net/api/v2/ticker/${C.bs}/`, d => +d.last],
     ["Gemini", `https://api.gemini.com/v1/pubticker/${C.gm}`, d => +d.last],
   ];
+  const now = Date.now();
   const got = await Promise.allSettled(feeds.map(async ([name, url, pick]) => {
-    const p = pick(await getJSON(url)); if (!(p > 0)) throw 0; return [name, p];
+    const q = quotes[name];
+    if (q && q.live && now - q.t < 10000) return;            // the live stream is fresher
+    const p = pick(await getJSON(url)); if (!(p > 0)) throw 0;
+    quotes[name] = {p, t: Date.now()};
   }));
-  let ok = got.filter(g => g.status === "fulfilled").map(g => g.value);
-  if (!ok.length) {
-    try { const d = await getJSON(`https://api.coinbase.com/v2/prices/${C.cb}/spot`); ok = [["Coinbase", +d.data.amount]]; } catch (e) { return false; }
+  if (!Object.keys(quotes).length) {
+    try { const d = await getJSON(`https://api.coinbase.com/v2/prices/${C.cb}/spot`); quotes.Coinbase = {p: +d.data.amount, t: Date.now()}; } catch (e) { return false; }
   }
-  const sorted = ok.map(x => x[1]).sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
-  ok = ok.filter(x => Math.abs(x[1] / med - 1) < 0.003);          // drop a feed that is way off
-  const cb = ok.find(x => x[0] === "Coinbase"); cbPrice = cb ? cb[1] : null;
-  livePx = Object.fromEntries(ok);
-  price = ok.reduce((t, x) => t + x[1], 0) / ok.length; priceT = Date.now();
-  blendSrc = ok.map(x => x[0]);
-  return true;
+  return recompute();
 }
 const exOpen = {Kraken: new Map(), Bitstamp: new Map(), Gemini: new Map()};   // minute start -> open price
 async function loadOtherCandles() {
@@ -475,23 +520,35 @@ function score(rows, key) {
   return calls.length ? `${right} of ${calls.length} right (${Math.round(100 * right / calls.length)}%)` : "no calls yet";
 }
 function paper(rows) {
-  let n = 0, won = 0, pnl = 0;
+  const r = [];
   for (const ws of rows) {
     const k = hist[ws].pick;
     if (!k) continue;
-    n++; const right = k.side === hist[ws].res;
-    if (right) won++;
-    pnl += (right ? 100 - k.cost : -k.cost) - (k.fee || kfee(k.cost));
+    const right = k.side === hist[ws].res;
+    r.push({right, pnl: (right ? 100 - k.cost : -k.cost) - (k.fee || kfee(k.cost))});
   }
-  return n ? `Paper test vs Kalshi at minute 5: ${n} picks, ${won} won, ${pnl >= 0 ? "+" : "−"}$${(Math.abs(pnl) / 100).toFixed(2)} on $1 shares, after fees`
-           : "Paper test vs Kalshi: no picks yet (needs the app open at minute 5 with Kalshi prices).";
+  if (!r.length) return "Paper test vs Kalshi: no picks yet (needs the app open at minute 5 with Kalshi prices).";
+  const n = r.length, won = r.filter(x => x.right).length, pnl = r.reduce((t, x) => t + x.pnl, 0);
+  const wins = r.filter(x => x.right).map(x => x.pnl), losses = r.filter(x => !x.right).map(x => -x.pnl);
+  const avg = a => a.length ? a.reduce((t, x) => t + x, 0) / a.length : null;
+  const aw = avg(wins), al = avg(losses);
+  let lines = [`<b>Paper test vs Kalshi (minute 5):</b> ${n} picks · ${won} won (${Math.round(100 * won / n)}%) · ${pnl >= 0 ? "+" : "−"}$${(Math.abs(pnl) / 100).toFixed(2)} on $1 shares, after fees`];
+  if (aw != null && al != null) {
+    const be = Math.round(100 * al / (aw + al));
+    lines.push(`Avg win +${aw.toFixed(0)}¢ · avg loss −${al.toFixed(0)}¢ → needs ${be}% wins to break even (has ${Math.round(100 * won / n)}%)`);
+  }
+  const mean = pnl / n, sd = n > 1 ? Math.sqrt(r.reduce((t, x) => t + (x.pnl - mean) ** 2, 0) / (n - 1)) : 0;
+  if (n < 5) lines.push("Too few picks to judge yet.");
+  else if (mean <= 0) lines.push("No edge so far.");
+  else { const need = Math.ceil((2 * sd / mean) ** 2); lines.push(need <= n ? `Edge confirmed so far (needed about ${need} picks).` : `About ${need} picks needed to confirm the edge (${need - n} to go).`); }
+  return lines.join("<br>");
 }
 function cell(c) { return c ? `<td class="${clsOf(c)}" style="font-weight:700">${c === "NO CALL" ? "even" : c}</td>` : `<td class="dim">–</td>`; }
 function drawHistory(now) {
   const rows = Object.keys(hist).map(Number).filter(ws => ws + WIN <= now && hist[ws].res).sort((a, b) => b - a);
   $("rec").textContent = "At minute 5: " + score(rows, "call5");
   $("recF").textContent = "Final call (easy, last seconds): " + score(rows, "call");
-  $("paper").textContent = paper(rows);
+  $("paper").innerHTML = paper(rows);
   const B = [[.5, .6], [.6, .7], [.7, .8], [.8, .9], [.9, 1.01]];
   $("honest").innerHTML = B.map(([lo, hi]) => {
     const w = rows.filter(ws => hist[ws].p5 != null && Math.max(hist[ws].p5, 1 - hist[ws].p5) >= lo && Math.max(hist[ws].p5, 1 - hist[ws].p5) < hi);
@@ -559,9 +616,11 @@ function update() {
   $("ktick").textContent = k ? k.ticker : "";
   $("ktarget").textContent = k && k.target ? money(k.target) : (kalOK === false ? "can't reach Kalshi" : "–");
   if (k && k.bid && k.ask) {
-    $("kprice").textContent = `${k.ask}¢ / ${100 - k.bid}¢`;
+    const spread = k.ask - k.bid;
+    $("kprice").textContent = `${k.ask}¢ / ${100 - k.bid}¢ · spread ${spread}¢`;
     const e = edges(fair, k);
-    $("kedge").innerHTML = e.up >= 2 ? `<span class="u">Up looks ${e.up.toFixed(1)}¢ cheap on Kalshi, after the fee.</span>`
+    $("kedge").innerHTML = spread > 3 ? `<span class="dim" style="font-weight:400">Spread is wide (${spread}¢), so prices are unreliable right now. Skip.</span>`
+      : e.up >= 2 ? `<span class="u">Up looks ${e.up.toFixed(1)}¢ cheap on Kalshi, after the fee.</span>`
       : e.down >= 2 ? `<span class="d">Down looks ${e.down.toFixed(1)}¢ cheap on Kalshi, after the fee.</span>`
       : `<span class="dim" style="font-weight:400">No edge after Kalshi's fee right now.</span>`;
   } else { $("kprice").textContent = "–"; $("kedge").innerHTML = "&nbsp;"; }
@@ -578,7 +637,8 @@ function update() {
   if (!h.call5 && now - ws >= 5 * MIN && now - ws < 6 * MIN) { h.call5 = call; h.p5 = p; }
   if (!h.pick && !h.noPick && now - ws >= 5 * MIN && now - ws < 6 * MIN && k && k.bid && k.ask) {
     const e = edges(fair, k);
-    if (e.up >= 2 && e.up >= e.down) h.pick = {side: "UP", cost: k.ask, fee: kfee(k.ask), fair};
+    if (k.ask - k.bid > 3) h.noPick = true;
+    else if (e.up >= 2 && e.up >= e.down) h.pick = {side: "UP", cost: k.ask, fee: kfee(k.ask), fair};
     else if (e.down >= 2) h.pick = {side: "DOWN", cost: 100 - k.bid, fee: kfee(100 - k.bid), fair};
     else h.noPick = true;
   }
@@ -594,10 +654,10 @@ function tick() {
 
 async function refreshPrice() {
   const ok = await loadPrice();
-  const now = Date.now(), ws = Math.floor(now / WIN) * WIN;
-  if (ok) { ticks.push([now, price, cbPrice]); if (ticks.length > 400) ticks.shift(); }
-  if (ok && !seenOpen[ws] && now - ws < 10000) seenOpen[ws] = price;
-  $("status").textContent = (ok ? `Live · updated ${new Date().toLocaleTimeString()} · ${coin} price: average of ${blendSrc.join(", ") || "Coinbase"}` : "Can't reach the price feed right now. Retrying…") +
+  if (ok) noteTick();
+  const live = liveNames();
+  $("status").textContent = (ok ? `Live · updated ${new Date().toLocaleTimeString()} · ${coin} price: average of ${blendSrc.join(", ") || "Coinbase"}` +
+      (live.length ? ` · streaming live: ${live.join(", ")}` : "") : "Can't reach the price feed right now. Retrying…") +
     (kalOK === true ? " · Kalshi connected" : kalOK === false ? " · Kalshi not reachable, using Coinbase's opening price" : "");
   update();
 }
@@ -618,7 +678,8 @@ function setCoin(c) {
   try { localStorage.setItem("btc15_coin", c); } catch (e) {}
   candles.clear(); ticks.length = 0; for (const n in exOpen) exOpen[n].clear();
   for (const k in kalRes) delete kalRes[k];
-  seenOpen = {}; kal = null; flow = null; book = null; livePx = {}; price = null; cbPrice = null; lastCall = null;
+  seenOpen = {}; kal = null; flow = null; book = null; livePx = {}; quotes = {}; price = null; cbPrice = null; lastCall = null;
+  openStreams();
   KEY = C.key; try { hist = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { hist = {}; }
   $("tgt").value = ""; $("mkt").value = ""; $("chart").innerHTML = "";
   $("tgt").placeholder = c === "XRP" ? "e.g. 2.1834" : "e.g. 44407.12";
@@ -640,15 +701,16 @@ $("relaySave").addEventListener("click", async () => {
   $("relayMsg").textContent = kalOK ? "Kalshi connected." : "Still can't reach Kalshi with that link.";
 });
 $("clr").addEventListener("click", () => { hist = {}; save(); drawHistory(Date.now()); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshKalshi(); refreshCandles(); refreshPrice(); refreshDepth(); refreshKalshiResults(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (!liveNames().length) openStreams(); refreshKalshi(); refreshCandles(); refreshPrice(); refreshDepth(); refreshKalshiResults(); } });
 
 drawHistory(Date.now());
+openStreams();
 refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(refreshKalshiResults);
 setInterval(tick, 1000);
 setInterval(refreshPrice, 5000);
 setInterval(refreshCandles, 30000);
 setInterval(refreshDepth, 15000);
-setInterval(refreshKalshi, 5000);
+setInterval(refreshKalshi, 2000);
 setInterval(refreshKalshiResults, 60000);
 }
 </script>
