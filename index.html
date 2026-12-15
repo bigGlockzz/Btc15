@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BTC 15">
-<meta name="theme-color" content="#0f1419">
+<meta name="theme-color" content="#0a0e13">
 <title>BTC 15-min</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Space+Grotesk:wght@700&display=swap">
@@ -45,6 +45,33 @@ td{padding:6px 0;border-top:1px solid var(--line)}
 .seg{display:flex;gap:8px}.seg button{flex:1;font-weight:700}
 .seg button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---- bold glow look ---- */
+body{background:radial-gradient(70% 45% at 50% 12%,rgba(148,163,184,.10),transparent 70%),#0a0e13;--glow:rgba(148,163,184,.28);min-height:100vh}
+body::before,body::after{content:"";position:fixed;inset:-10%;pointer-events:none;z-index:0;opacity:0;transition:opacity 1.2s ease}
+body::before{background:radial-gradient(65% 42% at 50% 16%,rgba(34,197,94,.36),transparent 70%),radial-gradient(55% 35% at 85% 95%,rgba(34,197,94,.14),transparent 70%)}
+body::after{background:radial-gradient(65% 42% at 50% 16%,rgba(239,68,68,.36),transparent 70%),radial-gradient(55% 35% at 15% 95%,rgba(239,68,68,.14),transparent 70%)}
+body[data-call="UP"]::before,body[data-call="DOWN"]::after{opacity:1}
+body[data-call="UP"]{--glow:rgba(34,197,94,.75)} body[data-call="DOWN"]{--glow:rgba(239,68,68,.75)}
+main{position:relative;z-index:1}
+h1{letter-spacing:.3px}
+.card{background:linear-gradient(180deg,rgba(32,40,51,.80),rgba(19,25,32,.80));border:1px solid rgba(255,255,255,.07);border-radius:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ring svg{filter:drop-shadow(0 0 12px var(--glow));animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{filter:drop-shadow(0 0 9px var(--glow))}50%{filter:drop-shadow(0 0 22px var(--glow))}}
+#big{text-shadow:0 0 18px currentColor,0 0 44px currentColor;letter-spacing:1px;transition:color .4s}
+#chance{text-shadow:0 0 12px rgba(0,0,0,.6)}
+#cd{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:1px}
+.seg button{background:rgba(255,255,255,.03)}
+.seg button.sel{box-shadow:0 0 18px rgba(255,255,255,.25)}
+#early{border:1px solid rgba(148,163,184,.25);transition:border-color .6s,box-shadow .6s}
+#early[data-lean="UP"]{border-color:rgba(74,222,128,.6);box-shadow:0 0 26px rgba(34,197,94,.28),0 10px 30px rgba(0,0,0,.35)}
+#early[data-lean="DOWN"]{border-color:rgba(248,113,113,.6);box-shadow:0 0 26px rgba(239,68,68,.28),0 10px 30px rgba(0,0,0,.35)}
+#eCall{text-shadow:0 0 14px currentColor}
+#kedge .u,#eEdge .u{text-shadow:0 0 10px rgba(34,197,94,.55)} #kedge .d,#eEdge .d{text-shadow:0 0 10px rgba(239,68,68,.55)}
+#buyBar,#bidBar{background:linear-gradient(90deg,#16a34a,#4ade80)!important;box-shadow:0 0 10px rgba(34,197,94,.5)}
+#sellBar,#askBar{background:linear-gradient(90deg,#f87171,#dc2626)!important;box-shadow:0 0 10px rgba(239,68,68,.5)}
+#rec{background:linear-gradient(90deg,#fff,#cbd5e1);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (prefers-reduced-motion:reduce){.ring svg{animation:none}}
 </style>
 </head>
 <body>
@@ -64,6 +91,15 @@ td{padding:6px 0;border-top:1px solid var(--line)}
       <div id="cd">--:--</div>
       <div class="dim" style="font-size:13px">left in window</div>
     </div>
+  </div>
+
+  <div class="card" id="early" style="display:flex;flex-direction:column;gap:6px">
+    <div class="row"><b style="font-size:15px;white-space:nowrap">Early call <span style="font-size:11px;font-weight:700;color:var(--bg);background:var(--dim);border-radius:6px;padding:1px 6px;vertical-align:2px">TEST</span></b><span id="eWhen" class="dim" style="font-size:12px;text-align:right"></span></div>
+    <div id="eCall" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none)">–</div>
+    <div id="eWhy" class="dim" style="font-size:13px">&nbsp;</div>
+    <div id="eEdge" style="font-size:14px;font-weight:700">&nbsp;</div>
+    <div id="stack" style="font-size:13px;border-top:1px solid var(--line);padding-top:8px">&nbsp;</div>
+    <div class="note">Untested · locks in at minute 2 · its own scorecard in Record decides if it's any good. The ring above stays the main call.</div>
   </div>
 
   <div class="card">
@@ -115,14 +151,18 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <div class="row" style="margin-bottom:4px"><b style="font-size:15px">Record</b><button id="snd" type="button">Sound off</button></div>
     <div id="rec" style="font-size:18px;font-weight:800">At minute 5: no calls yet</div>
     <div id="recF" class="dim" style="font-size:13px">Final call: no calls yet</div>
+    <div id="recE" class="dim" style="font-size:13px">Early call (minute 2): no calls yet</div>
     <div id="paper247" style="font-size:13px;margin:8px 0 6px;color:var(--ink)"></div>
+    <div id="ptab" style="font-size:13px;margin:4px 0 6px"></div>
+    <div id="vers" style="font-size:13px;margin:4px 0 6px"></div>
+    <div id="hours" class="dim" style="font-size:13px;margin:2px 0 6px"></div>
     <div id="paper" style="font-size:13px;margin:6px 0 8px;color:var(--dim)">Paper test vs Kalshi: no picks yet.</div>
     <details style="margin:4px 0 10px"><summary style="font-size:14px;min-height:28px">Honesty check: does it win as often as it says?</summary>
       <table style="font-size:14px;margin-top:6px"><thead><tr><th>Bot said (min 5)</th><th>Really won</th><th>Windows</th></tr></thead><tbody id="honest"></tbody></table>
       <p class="note" style="margin-top:6px">The two columns should roughly match. Needs 30+ windows per row before it means much.</p>
     </details>
-    <table><thead><tr><th>Window</th><th>Min 5</th><th>Final</th><th>Result</th><th></th></tr></thead><tbody id="hist"></tbody></table>
-    <p class="note" style="margin-top:8px">&#10003;/&#10007; grade the minute-5 call. Minute-5 calls for windows the app wasn't open for are worked out from Coinbase's price history.</p>
+    <table><thead><tr><th>Window</th><th>Early</th><th>Min 5</th><th>Final</th><th>Result</th><th></th></tr></thead><tbody id="hist"></tbody></table>
+    <p class="note" style="margin-top:8px">&#10003;/&#10007; grade the minute-5 call. "Early" is the experimental minute-2 call (only when the app was open then). Minute-5 calls for windows the app wasn't open for are worked out from Coinbase's price history.</p>
     <button id="clr" type="button" style="margin-top:10px;color:var(--dim)">Clear history</button>
   </div>
 
@@ -271,15 +311,27 @@ async function loadFlow() {   // who is hitting whom: Coinbase "side" is the res
     flow = buy + sell > 0 ? {buy, sell} : null;
   } catch (e) { flow = null; }
 }
-async function loadBook() {
+async function loadBook() {   // Kraken's book, same source the relay uses
   try {
-    const d = await getJSON(CB + "/book?level=2");
+    const d = Object.values((await getJSON(`https://api.kraken.com/0/public/Depth?pair=${C.kr}&count=100`)).result)[0];
     const mid = (+d.bids[0][0] + +d.asks[0][0]) / 2, lo = mid * 0.999, hi = mid * 1.001;
     let bid = 0, ask = 0;
-    for (const [p, s] of d.bids) { if (+p < lo) break; bid += p * s; }
-    for (const [p, s] of d.asks) { if (+p > hi) break; ask += p * s; }
+    for (const [p, s] of d.bids) if (+p >= lo) bid += p * s;
+    for (const [p, s] of d.asks) if (+p <= hi) ask += p * s;
     book = {bid, ask};
   } catch (e) { book = null; }
+}
+const yestSd = {};   // window start -> how jumpy the same time yesterday was
+async function loadYest(ws) {
+  if (yestSd[ws] !== undefined) return;
+  yestSd[ws] = null;
+  try {
+    const iso = t => new Date(t).toISOString();
+    const d = await getJSON(`${CB}/candles?granularity=60&start=${iso(ws - 86400000 - 30 * MIN)}&end=${iso(ws - 86400000 + 30 * MIN)}`);
+    const cl = d.slice().sort((a, b) => a[0] - b[0]).map(k => +k[4]), r = [];
+    for (let i = 1; i < cl.length; i++) r.push(Math.log(cl[i] / cl[i - 1]));
+    yestSd[ws] = r.length >= 10 ? Math.max(1e-5, sd(r)) : null;
+  } catch (e) { yestSd[ws] = null; }
 }
 
 async function kget(path) {
@@ -380,10 +432,11 @@ function closeAgo(mins) {   // price about `mins` minutes ago, from candles
   return null;
 }
 
-function probUp(ws, now, open, price) {
-  const sig = vol1m(), L = (ws + WIN - now) / MIN;           // minutes left
+function probUp(ws, now, open, price, sigma) { return Phi(zUp(ws, now, open, price, sigma)); }
+function zUp(ws, now, open, price, sigma) {
+  const sig = sigma || vol1m(), L = (ws + WIN - now) / MIN;   // minutes left
   if (!kalNow(ws)) {                                        // plain rule: the closing price decides
-    return Phi(Math.log(price / open) / (sig * Math.sqrt(Math.max(L, 0.25))));
+    return Math.log(price / open) / (sig * Math.sqrt(Math.max(L, 0.25)));
   }
   // Kalshi: the average of the last 60 seconds decides.
   let mean = price, v;
@@ -394,7 +447,17 @@ function probUp(ws, now, open, price) {
     mean = f * locked + (1 - f) * price;                   // part of the average is already fixed
     v = Math.max(L ** 3 / 3, 0.0005);
   }
-  return Phi(Math.log(mean / open) / (sig * Math.sqrt(v)));
+  return Math.log(mean / open) / (sig * Math.sqrt(v));
+}
+// ---------------------------------------------------------------- early call (experimental, same formula as the relay)
+const boostOf = (m3, F, B) => Math.max(-0.5, Math.min(0.5, 0.10 * m3 + 0.30 * F + 0.30 * B));
+function earlyFor(ws, now, open, px) {
+  const sR = vol1m(), sY = yestSd[ws], sT = sY ? Math.sqrt((sR * sR + sY * sY) / 2) : sR;
+  const a3 = closeAgo(3), m3 = a3 ? Math.log(px / a3) / (sR * Math.sqrt(3)) : 0;
+  const F = flow ? (flow.buy - flow.sell) / (flow.buy + flow.sell) : 0;
+  const B = book && book.bid + book.ask > 0 ? (book.bid - book.ask) / (book.bid + book.ask) : 0;
+  const p = Math.min(0.99, Math.max(0.01, Phi(zUp(ws, now, open, px, sT) + boostOf(m3, F, B))));
+  return {p, m3, F, B, calm: sY ? sY < sR : null};
 }
 
 // ---------------------------------------------------------------- formatting
@@ -554,11 +617,78 @@ function paperFrom(items, title, empty) {
   else { const need = Math.ceil((2 * sd / mean) ** 2); lines.push(need <= n ? `Edge confirmed so far (needed about ${need} picks).` : `About ${need} picks needed to confirm the edge (${need - n} to go).`); }
   return lines.join("<br>");
 }
+// ---- relay scorecards for every test version
+const passFilters = k => k && k.ps != null && k.cost >= 50 && k.ps <= 0.80 && !(k.edge >= 5 && k.ps < 0.65);   // his 3 entry filters
+function pnlOf(k, res, cash) {   // cents per $1 share after fees; cash = sell at 90c if the bid got there
+  if (cash && k.c90) return 90 - k.cost - (k.fee || kfee(k.cost)) - kfee(90);
+  return (k.side === res ? 100 - k.cost : -k.cost) - (k.fee || kfee(k.cost));
+}
+function paperTable() {
+  if (!server || !server.windows) return "";
+  const done = Object.values(server.windows).filter(w => w.res);
+  const V = [
+    ["Main (min 5)", w => w.pick],
+    ["Main + his filters", w => passFilters(w.pick) ? w.pick : null],
+    ["Early call (min 2)", w => w.e2 && w.e2.pick],
+    ["Stack (min 1–7)", w => w.st && w.st.pick],
+  ];
+  const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
+  const rows = V.map(([name, f]) => {
+    const ps = done.map(w => [f(w), w.res]).filter(([k]) => k);
+    if (!ps.length) return `<tr><td>${name}</td><td class="dim" colspan="3">no finished picks yet</td></tr>`;
+    const won = ps.filter(([k, r]) => k.side === r).length;
+    const hold = ps.reduce((t, [k, r]) => t + pnlOf(k, r, false), 0), cash = ps.reduce((t, [k, r]) => t + pnlOf(k, r, true), 0);
+    const col = c => `<span class="${c >= 0 ? "u" : "d"}">${money(c)}</span>`;
+    return `<tr><td>${name}</td><td>${won}/${ps.length} <span class="dim">(${Math.round(100 * won / ps.length)}%)</span></td><td>${col(hold)}</td><td>${col(cash)}</td></tr>`;
+  }).join("");
+  return `<details open><summary style="font-size:14px;min-height:28px">Paper tests side by side (24/7)</summary>
+    <table style="font-size:13px;margin-top:6px"><thead><tr><th>Version</th><th>Won</th><th>Hold</th><th>Cash 90¢</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note" style="margin-top:6px">$1 shares, after Kalshi's fees. "Hold" keeps the share to the end; "Cash 90¢" sells it if the price reached 90¢ first (checked once a minute). His filters: no shares under 50¢, nothing over 80% sure, and skip big gaps when the bot isn't confident.</p></details>`;
+}
+function stackOf(w) { if (!w || !w.st) return null; return w.st; }
+function drawStack(ws) {
+  const st = server && server.windows ? stackOf(server.windows[ws]) : null, el = (Date.now() - ws) / MIN;
+  let html;
+  if (!relay || !server || server.error) html = `<span class="dim">Stack call: needs the relay.</span>`;
+  else if (st && st.out) html = `<b>Stack: stay out.</b> <span class="dim">${st.why || ""}</span>`;
+  else if (st) {
+    const c = st.side === "UP" ? "u" : "d";
+    html = `<b>Stack:</b> <b class="${c}">${st.side}</b> via ${st.rule} at min ${st.m} · ${Math.round(st.ps * 100)}%` +
+      (st.pick ? ` · paper buy at ${st.pick.cost}¢` : ` · <span class="dim">no paper buy (price outside his gates)</span>`);
+  } else html = el < 1 ? `<span class="dim">Stack: starts checking at minute 1.</span>` : el < 8 ? `<span class="dim">Stack: checking every minute until min 7… no rule has fired yet.</span>` : `<span class="dim">Stack: no record for this window.</span>`;
+  $("stack").innerHTML = html;
+}
+const nyHour = t => +new Date(t).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", hour12: false}) % 24;
+const badHour = t => { const h = nyHour(t); return h === 8 || (h >= 15 && h < 20); };
+function hoursLine() {
+  if (!server || !server.windows) return "";
+  const done = Object.entries(server.windows).filter(([, w]) => w.res && w.p != null && (w.p > CONF || w.p < 1 - CONF));
+  if (!done.length) return "";
+  const grade = list => { const r = list.filter(([, w]) => (w.p > 0.5 ? "UP" : "DOWN") === w.res).length; return list.length ? `${r}/${list.length} (${Math.round(100 * r / list.length)}%)` : "none yet"; };
+  const bad = done.filter(([k]) => badHour(+k)), good = done.filter(([k]) => !badHour(+k));
+  return `Main bot's min-5 calls in his "bad hours" (8–9am, 3–8pm ET): ${grade(bad)} · other hours: ${grade(good)}`;
+}
+function versionsTable() {   // main bot vs the test versions, on the relay's finished windows
+  if (!server || !server.windows) return "";
+  const done = Object.values(server.windows).filter(w => w.res);
+  const V = [["Main bot (min 5)", w => w.p], ["Hour-aware jumpiness (min 5)", w => w.pT], ["Early formula (min 5)", w => w.pE5], ["Early call (min 2)", w => w.e2 && w.e2.pE], ["Stack (min 1–7)", w => w.st && w.st.side ? (w.st.side === "UP" ? w.st.ps : 1 - w.st.ps) : null]];
+  const rows = V.map(([name, f]) => {
+    const ws = done.filter(w => f(w) != null);
+    if (!ws.length) return `<tr><td>${name}</td><td class="dim">–</td><td class="dim">–</td></tr>`;
+    const calls = ws.filter(w => f(w) > CONF || f(w) < 1 - CONF), right = calls.filter(w => (f(w) > 0.5 ? "UP" : "DOWN") === w.res).length;
+    const miss = ws.reduce((t, w) => t + (f(w) - (w.res === "UP" ? 1 : 0)) ** 2, 0) / ws.length;
+    return `<tr><td>${name}</td><td>${calls.length ? `${right}/${calls.length} (${Math.round(100 * right / calls.length)}%)` : "no calls"}</td><td>${miss.toFixed(3)} <span class="dim">(${ws.length})</span></td></tr>`;
+  }).join("");
+  return `<details><summary style="font-size:14px;min-height:28px">Main bot vs test versions (24/7)</summary>
+    <table style="font-size:13px;margin-top:6px"><thead><tr><th>Version</th><th>Calls right</th><th>Miss score</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note" style="margin-top:6px">Miss score: lower is better (0.25 = coin flip). It rewards being confident and right, and punishes being confident and wrong. Needs 100+ windows before the differences mean much.</p></details>`;
+}
 function cell(c) { return c ? `<td class="${clsOf(c)}" style="font-weight:700">${c === "NO CALL" ? "even" : c}</td>` : `<td class="dim">–</td>`; }
 function drawHistory(now) {
   const rows = Object.keys(hist).map(Number).filter(ws => ws + WIN <= now && hist[ws].res).sort((a, b) => b - a);
   $("rec").textContent = "At minute 5: " + score(rows, "call5");
   $("recF").textContent = "Final call (easy, last seconds): " + score(rows, "call");
+  $("recE").textContent = "Early call (minute 2, this phone): " + score(rows, "callE");
   $("paper").innerHTML = paperFrom(rows.map(ws => hist[ws]), "Paper test, phone open (minute 5)", "no picks yet (needs the app open at minute 5 with Kalshi prices).");
   let p247;
   if (!relay) p247 = "<b>24/7 paper test:</b> needs the Kalshi relay set up.";
@@ -569,6 +699,9 @@ function drawHistory(now) {
     p247 = paperFrom(all, `24/7 paper test (relay, ${all.length} windows checked)`, "no finished picks yet. The relay checks at minute 5 of every window, even with your phone off.");
   }
   $("paper247").innerHTML = p247;
+  $("ptab").innerHTML = paperTable();
+  $("vers").innerHTML = versionsTable();
+  $("hours").innerHTML = hoursLine();
   const B = [[.5, .6], [.6, .7], [.7, .8], [.8, .9], [.9, 1.01]];
   $("honest").innerHTML = B.map(([lo, hi]) => {
     const w = rows.filter(ws => hist[ws].p5 != null && Math.max(hist[ws].p5, 1 - hist[ws].p5) >= lo && Math.max(hist[ws].p5, 1 - hist[ws].p5) < hi);
@@ -579,8 +712,8 @@ function drawHistory(now) {
   $("hist").innerHTML = rows.slice(0, 12).map(ws => {
     const h = hist[ws];
     const mark = !h.call5 || h.call5 === "NO CALL" ? "" : (h.call5 === h.res ? "&#10003;" : "&#10007;");
-    return `<tr><td>${fmtT(ws)}</td>${cell(h.call5)}${cell(h.call)}<td class="${clsOf(h.res)}" style="font-weight:700">${h.res}</td><td>${mark}</td></tr>`;
-  }).join("") || `<tr><td colspan="5" class="dim">Finished windows will show up here.</td></tr>`;
+    return `<tr><td>${fmtT(ws)}</td>${cell(h.callE)}${cell(h.call5)}${cell(h.call)}<td class="${clsOf(h.res)}" style="font-weight:700">${h.res}</td><td>${mark}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="dim">Finished windows will show up here.</td></tr>`;
 }
 
 // ---------------------------------------------------------------- sound
@@ -618,6 +751,7 @@ function update() {
   const color = call === "UP" ? "#22c55e" : call === "DOWN" ? "#ef4444" : "#8a96a3";
 
   $("big").textContent = call === "NO CALL" ? "EVEN" : call; $("big").style.color = color;
+  document.body.dataset.call = call;
   $("big").style.fontSize = call === "UP" ? "72px" : call === "DOWN" ? "54px" : "52px";
   $("chance").textContent = call === "UP" ? `${Math.round(p * 100)}% chance` : call === "DOWN" ? `${Math.round((1 - p) * 100)}% chance` : `${Math.round(p * 100)}% Up · too close`;
   $("arc").setAttribute("stroke", color);
@@ -651,6 +785,9 @@ function update() {
       : gap > 0 ? `<span class="u">Up looks ${gap}¢ cheap.</span>` : `<span class="d">Down looks ${-gap}¢ cheap.</span>`;
   } else $("edge").textContent = "Type Polymarket's price to compare.";
 
+  drawEarly(ws, now, open, px, k);
+  drawStack(ws);
+
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
   lastCall = call;
   const h = hist[ws] = Object.assign(hist[ws] || {}, {call, p, open, last: px, lastT: priceT});
@@ -664,6 +801,28 @@ function update() {
   }
   if (open) h.open = open;
   save();
+}
+function drawEarly(ws, now, open, px, k) {
+  const E = earlyFor(ws, now, open, px), h = hist[ws] = hist[ws] || {};
+  if (!h.callE && now - ws >= 2 * MIN && now - ws < 3 * MIN) { h.callE = callFor(E.p); h.pE = E.p; }
+  const locked = h.callE ? {c: h.callE, p: h.pE} : null, show = locked || {c: callFor(E.p), p: E.p};
+  const sideP = show.c === "DOWN" ? 1 - show.p : show.p;
+  $("eCall").textContent = show.c === "NO CALL" ? `No early lean · ${Math.round(show.p * 100)}% Up` : `Leans ${show.c} · ${Math.round(sideP * 100)}%`;
+  $("early").dataset.lean = show.c;
+  $("eCall").style.color = show.c === "UP" ? "var(--upt)" : show.c === "DOWN" ? "var(--downt)" : "var(--none)";
+  const el = (now - ws) / MIN;
+  $("eWhen").textContent = locked ? (el < 3 ? "locked at min 2" : `locked at min 2 · now ${Math.round(E.p * 100)}% Up`) : el < 2 ? `locks in ${Math.ceil(2 * 60 - (now - ws) / 1000)}s` : "missed min 2 · live";
+  const arrow = x => x > 0.15 ? "↑" : x < -0.15 ? "↓" : "→";
+  $("eWhy").textContent = `Move ${pct(100 * (px / open - 1), 2)} · momentum ${arrow(E.m3)} · ` +
+    (flow ? `buyers ${Math.round(50 + 50 * E.F)}%` : "buyers –") + " · " +
+    (book ? `book ${E.B > 0.1 ? "leans buy" : E.B < -0.1 ? "leans sell" : "even"}` : "book –") +
+    (E.calm == null ? "" : E.calm ? " · calmer than usual" : " · jumpier than usual");
+  if (k && k.bid && k.ask && k.ask - k.bid <= 3) {
+    const e = edges(Math.round(show.p * 100), k);
+    $("eEdge").innerHTML = e.up >= 2 ? `<span class="u">Early fair price ${Math.round(show.p * 100)}¢ → Up looks ${e.up.toFixed(1)}¢ cheap (untested)</span>`
+      : e.down >= 2 ? `<span class="d">Early fair price ${Math.round(show.p * 100)}¢ → Down looks ${e.down.toFixed(1)}¢ cheap (untested)</span>`
+      : `<span class="dim" style="font-weight:400">Early fair price ${Math.round(show.p * 100)}¢ · no edge vs Kalshi after the fee</span>`;
+  } else $("eEdge").innerHTML = "&nbsp;";
 }
 function tick() {
   const now = Date.now(), end = (Math.floor(now / WIN) + 1) * WIN, s = Math.max(0, Math.round((end - now) / 1000));
@@ -681,7 +840,7 @@ async function refreshPrice() {
     (kalOK === true ? " · Kalshi connected" : kalOK === false ? " · Kalshi not reachable, using Coinbase's opening price" : "");
   update();
 }
-async function refreshCandles() { await Promise.all([loadCandles(), loadOtherCandles()]); resolveHistory(Date.now()); drawHistory(Date.now()); update(); }
+async function refreshCandles() { await Promise.all([loadCandles(), loadOtherCandles(), loadYest(Math.floor(Date.now() / WIN) * WIN)]); resolveHistory(Date.now()); drawHistory(Date.now()); update(); }
 async function refreshDepth() { await Promise.all([loadFlow(), loadBook()]); update(); }
 async function refreshKalshi() { await loadKalshi(); update(); }
 async function refreshKalshiResults() { await loadKalshiResults(); resolveHistory(Date.now()); drawHistory(Date.now()); }
@@ -698,6 +857,7 @@ function setCoin(c) {
   try { localStorage.setItem("btc15_coin", c); } catch (e) {}
   candles.clear(); ticks.length = 0; for (const n in exOpen) exOpen[n].clear();
   for (const k in kalRes) delete kalRes[k];
+  for (const k in yestSd) delete yestSd[k];
   seenOpen = {}; kal = null; flow = null; book = null; livePx = {}; quotes = {}; price = null; cbPrice = null; lastCall = null;
   openStreams();
   KEY = C.key; try { hist = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { hist = {}; }
@@ -733,7 +893,7 @@ setInterval(refreshCandles, 30000);
 setInterval(refreshDepth, 15000);
 setInterval(refreshKalshi, 2000);
 setInterval(refreshKalshiResults, 60000);
-setInterval(refreshServer, 60000);
+setInterval(refreshServer, 30000);
 }
 </script>
 </body>
