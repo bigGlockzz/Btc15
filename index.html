@@ -64,6 +64,7 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <div class="row" style="padding:0 4px;margin-bottom:4px;font-size:15px">
       <span>BTC <b id="price">–</b></span><span id="move" class="dim">–</span>
     </div>
+    <div class="dim" id="openSrc" style="font-size:12px;padding:0 4px">&nbsp;</div>
     <svg id="chart" width="100%" height="200" viewBox="0 0 340 196" role="img" aria-label="Price since the window opened"></svg>
   </div>
 
@@ -82,19 +83,24 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <div class="card" style="padding:12px"><div class="k">Trading activity</div><div class="v" id="actV">–</div><div class="s" id="actS">&nbsp;</div></div>
   </div>
 
-  <div class="card">
-    <label for="mkt">Market's <b style="color:var(--ink)">Up</b> price right now (cents)</label>
-    <input id="mkt" type="number" inputmode="decimal" min="1" max="99" placeholder="e.g. 65">
-    <div class="row" style="margin-top:10px">
-      <span class="dim" style="font-size:14px">Bot's fair price for Up</span><b id="fair" style="font-size:20px">–</b>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px">
+    <div class="row"><b style="font-size:15px">Kalshi right now</b><span id="ktick" class="dim" style="font-size:12px"></span></div>
+    <div class="row" style="font-size:15px"><span class="dim">Target price</span><b id="ktarget">–</b></div>
+    <div class="row" style="font-size:15px"><span class="dim">Up costs / Down costs</span><b id="kprice">–</b></div>
+    <div class="row" style="font-size:15px"><span class="dim">Bot's fair price for Up</span><b id="fair" style="font-size:20px">–</b></div>
+    <div id="kedge" style="font-size:15px;font-weight:700">&nbsp;</div>
+    <div style="border-top:1px solid var(--line);padding-top:10px">
+      <label for="mkt">Polymarket's <b style="color:var(--ink)">Up</b> price (optional, cents)</label>
+      <input id="mkt" type="number" inputmode="decimal" min="1" max="99" placeholder="e.g. 65">
+      <div id="edge" class="dim" style="font-size:14px;margin-top:6px">Type Polymarket's price to compare.</div>
     </div>
-    <div id="edge" class="dim" style="font-size:14px;margin-top:4px">Type the market's price to compare.</div>
   </div>
 
   <div class="card">
     <div class="row" style="margin-bottom:4px"><b style="font-size:15px">Record</b><button id="snd" type="button">Sound off</button></div>
     <div id="rec" style="font-size:18px;font-weight:800">At minute 5: no calls yet</div>
-    <div id="recF" class="dim" style="font-size:13px;margin-bottom:8px">Final call: no calls yet</div>
+    <div id="recF" class="dim" style="font-size:13px">Final call: no calls yet</div>
+    <div id="paper" style="font-size:13px;margin:6px 0 8px;color:var(--ink)">Paper test vs Kalshi: no picks yet.</div>
     <table><thead><tr><th>Window</th><th>Min 5</th><th>Final</th><th>Result</th><th></th></tr></thead><tbody id="hist"></tbody></table>
     <p class="note" style="margin-top:8px">&#10003;/&#10007; grade the minute-5 call. Minute-5 calls for windows the app wasn't open for are worked out from Coinbase's price history.</p>
     <button id="clr" type="button" style="margin-top:10px;color:var(--dim)">Clear history</button>
@@ -102,7 +108,7 @@ td{padding:6px 0;border-top:1px solid var(--line)}
 
   <p class="note">The bot's % comes from how far BTC has moved since the window opened, compared with the time left and how jumpy
   the price has been. Pressure, momentum and activity are extra info only; they don't change the %. Early calls are weak (about 55%).
-  Your market may settle on a slightly different price than Coinbase. Signals only, not advice.</p>
+  When Kalshi is connected, the bot measures from Kalshi's own target price and grades windows by Kalshi's results; BTC's live price still comes from Coinbase, which runs a few dollars off Kalshi's index. Polymarket settles on its own price. Paper test = what minute-5 picks would have done at Kalshi's prices, before fees. Signals only, not advice.</p>
   <p class="note" id="status"></p>
 </main>
 
@@ -114,6 +120,9 @@ const candles = new Map();          // minute start (ms) -> {o,h,l,c,v}
 const ticks = [];                   // live prices seen while the page is open: [t, price]
 let price = null, priceT = 0, src = "", seenOpen = {};
 let flow = null, book = null, lastCall = null, sound = false, actx = null;
+const KHOSTS = ["https://external-api.kalshi.com/trade-api/v2", "https://api.elections.kalshi.com/trade-api/v2"];
+let kal = null, kalOK = null;            // current Kalshi 15-min BTC market
+const kalRes = {};                       // window start (ms) -> "UP"/"DOWN" as Kalshi settled it
 
 // ---------------------------------------------------------------- data
 async function getJSON(url) {
@@ -167,6 +176,34 @@ async function loadBook() {
   } catch (e) { book = null; }
 }
 
+async function kget(path) {
+  for (const h of KHOSTS) { try { return await getJSON(h + path); } catch (e) {} }
+  throw new Error("kalshi unreachable");
+}
+function cents(m, k) {   // Kalshi gives prices either as cents or as dollar strings
+  const d = m[k + "_dollars"];
+  let v = d != null && d !== "" ? Math.round(parseFloat(d) * 100) : (m[k] != null ? +m[k] : null);
+  return v > 0 && v < 100 ? v : null;
+}
+async function loadKalshi() {
+  try {
+    const d = await kget("/markets?series_ticker=KXBTC15M&status=open&limit=20");
+    const end = (Math.floor(Date.now() / WIN) + 1) * WIN;
+    const m = (d.markets || []).find(x => Math.abs(Date.parse(x.close_time) - end) < 60000);
+    kal = m ? {ticker: m.ticker, target: +m.floor_strike || null, bid: cents(m, "yes_bid"), ask: cents(m, "yes_ask"), end} : null;
+    kalOK = true;
+  } catch (e) { kal = null; kalOK = false; }
+}
+async function loadKalshiResults() {
+  try {
+    const d = await kget("/markets?series_ticker=KXBTC15M&status=settled&limit=40");
+    for (const m of d.markets || []) {
+      if (m.result === "yes" || m.result === "no") kalRes[Date.parse(m.close_time) - WIN] = m.result === "yes" ? "UP" : "DOWN";
+    }
+  } catch (e) {}
+}
+const kalNow = ws => kal && kal.end === ws + WIN ? kal : null;
+
 // ---------------------------------------------------------------- math
 function erf(x) {
   const s = Math.sign(x); x = Math.abs(x);
@@ -198,7 +235,8 @@ function sd(r) {
   return Math.sqrt(r.reduce((s, x) => s + (x - m) ** 2, 0) / (r.length - 1));
 }
 const vol1m = () => Math.max(1e-5, sd(returns(60)) || 0.0006);
-const windowOpen = ws => { const c = candles.get(ws); return c ? c.o : (seenOpen[ws] || null); };
+const coinOpen = ws => { const c = candles.get(ws); return c ? c.o : (seenOpen[ws] || null); };
+const windowOpen = ws => { const k = kalNow(ws); return k && k.target ? k.target : coinOpen(ws); };
 function closeAgo(mins) {   // price about `mins` minutes ago, from candles
   for (let k = 0; k < 3; k++) { const c = candles.get(minuteNow() - (mins + k) * MIN); if (c) return c.c; }
   return null;
@@ -234,6 +272,7 @@ function drawChart(ws, open, color) {
   let s = "";
   for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) {
     const yy = y(g).toFixed(1);
+    if (Math.abs(y(g) - y(open)) < 14) { s += `<line x1="${X0}" y1="${yy}" x2="340" y2="${yy}" stroke="#26303a"/>`; continue; }
     s += `<line x1="${X0}" y1="${yy}" x2="340" y2="${yy}" stroke="#26303a"/>` +
          `<text x="0" y="${(+yy + 4).toFixed(1)}" fill="#9fb0c0" font-size="11">${Math.round(g).toLocaleString()}</text>`;
   }
@@ -316,8 +355,11 @@ function resolveHistory(now) {
   }
   for (const k of Object.keys(hist)) {
     const h = hist[k], ws = +k;
-    if (h.res || now < ws + WIN) continue;
-    const o = windowOpen(ws) || h.open, last = candles.get(ws + 14 * MIN);
+    if (now < ws + WIN) continue;
+    if (kalRes[ws] && h.rsrc !== "Kalshi") { h.res = kalRes[ws]; h.rsrc = "Kalshi"; continue; }
+    if (h.res) continue;
+    if (kalRes[ws]) { h.res = kalRes[ws]; h.rsrc = "Kalshi"; continue; }
+    const o = h.open || coinOpen(ws), last = candles.get(ws + 14 * MIN);
     const close = last ? last.c : (h.lastT >= ws + WIN - 30000 ? h.last : null);
     if (o && close) h.res = close > o ? "UP" : "DOWN";
     else if (now > ws + 6 * 3600000) delete hist[k];
@@ -330,11 +372,24 @@ function score(rows, key) {
   const right = calls.filter(ws => hist[ws][key] === hist[ws].res).length;
   return calls.length ? `${right} of ${calls.length} right (${Math.round(100 * right / calls.length)}%)` : "no calls yet";
 }
+function paper(rows) {
+  let n = 0, won = 0, pnl = 0;
+  for (const ws of rows) {
+    const k = hist[ws].pick;
+    if (!k) continue;
+    n++; const right = k.side === hist[ws].res;
+    if (right) won++;
+    pnl += right ? 100 - k.cost : -k.cost;
+  }
+  return n ? `Paper test vs Kalshi at minute 5: ${n} picks, ${won} won, ${pnl >= 0 ? "+" : "−"}$${(Math.abs(pnl) / 100).toFixed(2)} on $1 shares (before fees)`
+           : "Paper test vs Kalshi: no picks yet (needs the app open at minute 5 with Kalshi prices).";
+}
 function cell(c) { return c ? `<td class="${clsOf(c)}" style="font-weight:700">${c === "NO CALL" ? "even" : c}</td>` : `<td class="dim">–</td>`; }
 function drawHistory(now) {
   const rows = Object.keys(hist).map(Number).filter(ws => ws + WIN <= now && hist[ws].res).sort((a, b) => b - a);
   $("rec").textContent = "At minute 5: " + score(rows, "call5");
   $("recF").textContent = "Final call (easy, last seconds): " + score(rows, "call");
+  $("paper").textContent = paper(rows);
   $("hist").innerHTML = rows.slice(0, 12).map(ws => {
     const h = hist[ws];
     const mark = !h.call5 || h.call5 === "NO CALL" ? "" : (h.call5 === h.res ? "&#10003;" : "&#10007;");
@@ -365,7 +420,7 @@ let lastWs = null;
 function update() {
   const now = Date.now(), ws = Math.floor(now / WIN) * WIN;
   $("win").textContent = `${fmtT(ws)} – ${fmtT(ws + WIN)}`;
-  if (ws !== lastWs) { lastWs = ws; $("mkt").value = ""; lastCall = null; ticks.length = 0; }
+  if (ws !== lastWs) { const first = lastWs === null; lastWs = ws; $("mkt").value = ""; lastCall = null; ticks.length = 0; if (!first) refreshKalshi(); }
   const open = windowOpen(ws);
   if (!price || !open) {
     $("big").textContent = "…"; $("big").style.color = "var(--none)";
@@ -378,7 +433,7 @@ function update() {
   const color = call === "UP" ? "#22c55e" : call === "DOWN" ? "#ef4444" : "#8a96a3";
 
   $("big").textContent = call === "NO CALL" ? "EVEN" : call; $("big").style.color = color;
-  $("big").style.fontSize = call === "UP" ? "72px" : call === "DOWN" ? "60px" : "52px";
+  $("big").style.fontSize = call === "UP" ? "72px" : call === "DOWN" ? "54px" : "52px";
   $("chance").textContent = call === "UP" ? `${Math.round(p * 100)}% chance` : call === "DOWN" ? `${Math.round((1 - p) * 100)}% chance` : `${Math.round(p * 100)}% Up · too close`;
   $("arc").setAttribute("stroke", color);
   $("price").textContent = money(price);
@@ -386,22 +441,40 @@ function update() {
   $("move").textContent = `${diff >= 0 ? "+" : "−"}$${Math.abs(Math.round(diff)).toLocaleString()} · ${pct(100 * diff / open)}`;
   $("move").className = diff >= 0 ? "u" : "d";
   $("move").style.fontWeight = "700";
+  $("openSrc").textContent = kalNow(ws) && kalNow(ws).target ? `Measured from Kalshi's target price ${money(open)}` : `Measured from Coinbase's opening price ${money(open)}`;
   drawChart(ws, open, color);
   drawExtras(open);
 
   const fair = Math.round(p * 100);
   $("fair").textContent = fair + "¢";
+  const k = kalNow(ws);
+  $("ktick").textContent = k ? k.ticker : "";
+  $("ktarget").textContent = k && k.target ? money(k.target) : (kalOK === false ? "can't reach Kalshi" : "–");
+  if (k && k.bid && k.ask) {
+    $("kprice").textContent = `${k.ask}¢ / ${100 - k.bid}¢`;
+    const eUp = fair - k.ask, eDown = k.bid - fair;
+    $("kedge").innerHTML = eUp >= 3 ? `<span class="u">Up looks ${eUp}¢ cheap on Kalshi.</span>`
+      : eDown >= 3 ? `<span class="d">Down looks ${eDown}¢ cheap on Kalshi.</span>`
+      : `<span class="dim" style="font-weight:400">Kalshi's prices match the bot. No edge right now.</span>`;
+  } else { $("kprice").textContent = "–"; $("kedge").innerHTML = "&nbsp;"; }
   const m = parseFloat($("mkt").value);
   if (m > 0 && m < 100) {
     const gap = fair - m;
-    $("edge").innerHTML = Math.abs(gap) < 5 ? `Market is ${m}¢. About the same, so no edge.`
+    $("edge").innerHTML = Math.abs(gap) < 5 ? `Polymarket is ${m}¢. About the same, so no edge.`
       : gap > 0 ? `<span class="u">Up looks ${gap}¢ cheap.</span>` : `<span class="d">Down looks ${-gap}¢ cheap.</span>`;
-  } else $("edge").textContent = "Type the market's price to compare.";
+  } else $("edge").textContent = "Type Polymarket's price to compare.";
 
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
   lastCall = call;
   const h = hist[ws] = Object.assign(hist[ws] || {}, {call, p, open, last: price, lastT: priceT});
   if (!h.call5 && now - ws >= 5 * MIN && now - ws < 6 * MIN) h.call5 = call;
+  if (!h.pick && !h.noPick && now - ws >= 5 * MIN && now - ws < 6 * MIN && k && k.bid && k.ask) {
+    const eUp = fair - k.ask, eDown = k.bid - fair;
+    if (eUp >= 3 && eUp >= eDown) h.pick = {side: "UP", cost: k.ask, fair};
+    else if (eDown >= 3) h.pick = {side: "DOWN", cost: 100 - k.bid, fair};
+    else h.noPick = true;
+  }
+  if (k && k.target) h.open = k.target;
   save();
 }
 function tick() {
@@ -416,22 +489,27 @@ async function refreshPrice() {
   const now = Date.now(), ws = Math.floor(now / WIN) * WIN;
   if (ok) { ticks.push([now, price]); if (ticks.length > 400) ticks.shift(); }
   if (ok && !seenOpen[ws] && now - ws < 10000) seenOpen[ws] = price;
-  $("status").textContent = ok ? `Live · updated ${new Date().toLocaleTimeString()} · prices from ${src || "Coinbase"}` : "Can't reach the price feed right now. Retrying…";
+  $("status").textContent = (ok ? `Live · updated ${new Date().toLocaleTimeString()} · BTC price from ${src || "Coinbase"}` : "Can't reach the price feed right now. Retrying…") +
+    (kalOK === true ? " · Kalshi connected" : kalOK === false ? " · Kalshi not reachable, using Coinbase's opening price" : "");
   update();
 }
 async function refreshCandles() { await loadCandles(); resolveHistory(Date.now()); drawHistory(Date.now()); update(); }
 async function refreshDepth() { await Promise.all([loadFlow(), loadBook()]); update(); }
+async function refreshKalshi() { await loadKalshi(); update(); }
+async function refreshKalshiResults() { await loadKalshiResults(); resolveHistory(Date.now()); drawHistory(Date.now()); }
 
 $("mkt").addEventListener("input", update);
 $("clr").addEventListener("click", () => { hist = {}; save(); drawHistory(Date.now()); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshCandles(); refreshPrice(); refreshDepth(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshKalshi(); refreshCandles(); refreshPrice(); refreshDepth(); refreshKalshiResults(); } });
 
 drawHistory(Date.now());
-refreshCandles().then(refreshPrice).then(refreshDepth);
+refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(refreshKalshiResults);
 setInterval(tick, 1000);
 setInterval(refreshPrice, 5000);
 setInterval(refreshCandles, 30000);
 setInterval(refreshDepth, 15000);
+setInterval(refreshKalshi, 5000);
+setInterval(refreshKalshiResults, 60000);
 }
 </script>
 </body>
