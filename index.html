@@ -39,6 +39,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;color:var(--dim);font-weight:500;padding:4px 0}
 td{padding:6px 0;border-top:1px solid var(--line)}
 .note{font-size:12px;color:var(--dim);margin:0}
+.extra{display:flex;flex-direction:column;gap:10px;opacity:.78}
+.extra .v{font-size:17px}
+.xhead{font-size:12px;color:var(--dim);text-transform:none;margin-bottom:-4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -74,8 +77,10 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <svg id="chart" width="100%" height="200" viewBox="0 0 340 196" role="img" aria-label="Price since the window opened"></svg>
   </div>
 
+  <div class="extra">
+  <div class="xhead">Extra info · not tested, doesn't change the bot's %</div>
   <div class="card" style="display:flex;flex-direction:column;gap:9px">
-    <div style="font-size:15px;font-weight:700">Buy vs sell pressure</div>
+    <div style="font-size:14px;font-weight:600;color:var(--dim)">Buy vs sell pressure</div>
     <div class="row" style="font-size:13px"><span class="u" id="buyP">Buys –</span><span class="dim">trades, last 2 min</span><span class="d" id="sellP">Sells –</span></div>
     <div class="bar"><div id="buyBar" style="width:50%;background:var(--up)"></div><div id="sellBar" style="width:50%;background:var(--down)"></div></div>
     <div class="row" style="font-size:13px"><span class="u" id="bidP">Bids –</span><span class="dim">order book, near price</span><span class="d" id="askP">Asks –</span></div>
@@ -87,6 +92,7 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <div class="card" style="padding:12px"><div class="k">Momentum</div><div class="v" id="momV">–</div><div class="s" id="momS">&nbsp;</div></div>
     <div class="card" style="padding:12px"><div class="k">How jumpy</div><div class="v" id="jumpV">–</div><div class="s" id="jumpS">&nbsp;</div></div>
     <div class="card" style="padding:12px"><div class="k">Trading activity</div><div class="v" id="actV">–</div><div class="s" id="actS">&nbsp;</div></div>
+  </div>
   </div>
 
   <div class="card" style="display:flex;flex-direction:column;gap:8px">
@@ -107,14 +113,18 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <div id="rec" style="font-size:18px;font-weight:800">At minute 5: no calls yet</div>
     <div id="recF" class="dim" style="font-size:13px">Final call: no calls yet</div>
     <div id="paper" style="font-size:13px;margin:6px 0 8px;color:var(--ink)">Paper test vs Kalshi: no picks yet.</div>
+    <details style="margin:4px 0 10px"><summary style="font-size:14px;min-height:28px">Honesty check: does it win as often as it says?</summary>
+      <table style="font-size:14px;margin-top:6px"><thead><tr><th>Bot said (min 5)</th><th>Really won</th><th>Windows</th></tr></thead><tbody id="honest"></tbody></table>
+      <p class="note" style="margin-top:6px">The two columns should roughly match. Needs 30+ windows per row before it means much.</p>
+    </details>
     <table><thead><tr><th>Window</th><th>Min 5</th><th>Final</th><th>Result</th><th></th></tr></thead><tbody id="hist"></tbody></table>
     <p class="note" style="margin-top:8px">&#10003;/&#10007; grade the minute-5 call. Minute-5 calls for windows the app wasn't open for are worked out from Coinbase's price history.</p>
     <button id="clr" type="button" style="margin-top:10px;color:var(--dim)">Clear history</button>
   </div>
 
   <p class="note">The bot's % comes from how far BTC has moved since the window opened, compared with the time left and how jumpy
-  the price has been. Pressure, momentum and activity are extra info only; they don't change the %. Early calls are weak (about 55%).
-  When Kalshi is connected, the bot measures from Kalshi's own target price, follows Kalshi's rule that the last minute's average decides, and grades windows by Kalshi's results. The live BTC price is an average of several exchanges, like Kalshi's index. Polymarket settles on its own price. Paper test = what minute-5 picks would have done at Kalshi's prices, before fees. Signals only, not advice.</p>
+  the price has been. The "extra info" boxes are untested and don't change the %. Early calls are weak (about 55%).
+  When Kalshi is connected, the bot measures from Kalshi's own target price, follows Kalshi's rule that the last minute's average decides, and grades windows by Kalshi's results. The live BTC price is an average of several exchanges, like Kalshi's index. Polymarket settles on its own price. Paper test = what minute-5 picks would have done at Kalshi's prices, after Kalshi's fee. Signals only, not advice.</p>
   <details class="card" style="padding:12px 14px">
     <summary style="font-size:14px;color:var(--dim);min-height:24px">Kalshi relay setup</summary>
     <label for="relay" style="margin-top:10px">Paste your relay link (leave empty if you don't have one)</label>
@@ -241,6 +251,10 @@ async function loadKalshiResults() {
       if (m.result === "yes" || m.result === "no") kalRes[Date.parse(m.close_time) - WIN] = m.result === "yes" ? "UP" : "DOWN";
     }
   } catch (e) {}
+}
+const kfee = c => 7 * (c / 100) * (1 - c / 100);   // Kalshi taker fee in cents per contract at price c cents
+function edges(fair, k) {   // what each side is worth to you after paying the price and the fee
+  return {up: fair - k.ask - kfee(k.ask), down: k.bid - fair - kfee(100 - k.bid)};
 }
 const kalNow = ws => kal && kal.end === ws + WIN ? kal : null;
 
@@ -424,7 +438,8 @@ function resolveHistory(now) {
       const h = hist[ws] || (hist[ws] = {});
       if (!h.call5) {
         const v = Math.max(1e-5, sd(returnsBetween(ws + 5 * MIN - 60 * MIN, ws + 5 * MIN)) || 0.0006);
-        h.call5 = callFor(Phi(Math.log(c5.c / o.o) / (v * Math.sqrt(10))));
+        h.p5 = Phi(Math.log(c5.c / o.o) / (v * Math.sqrt(10)));
+        h.call5 = callFor(h.p5);
       }
       if (!h.open) h.open = o.o;
     }
@@ -455,9 +470,9 @@ function paper(rows) {
     if (!k) continue;
     n++; const right = k.side === hist[ws].res;
     if (right) won++;
-    pnl += right ? 100 - k.cost : -k.cost;
+    pnl += (right ? 100 - k.cost : -k.cost) - (k.fee || kfee(k.cost));
   }
-  return n ? `Paper test vs Kalshi at minute 5: ${n} picks, ${won} won, ${pnl >= 0 ? "+" : "−"}$${(Math.abs(pnl) / 100).toFixed(2)} on $1 shares (before fees)`
+  return n ? `Paper test vs Kalshi at minute 5: ${n} picks, ${won} won, ${pnl >= 0 ? "+" : "−"}$${(Math.abs(pnl) / 100).toFixed(2)} on $1 shares, after fees`
            : "Paper test vs Kalshi: no picks yet (needs the app open at minute 5 with Kalshi prices).";
 }
 function cell(c) { return c ? `<td class="${clsOf(c)}" style="font-weight:700">${c === "NO CALL" ? "even" : c}</td>` : `<td class="dim">–</td>`; }
@@ -466,6 +481,13 @@ function drawHistory(now) {
   $("rec").textContent = "At minute 5: " + score(rows, "call5");
   $("recF").textContent = "Final call (easy, last seconds): " + score(rows, "call");
   $("paper").textContent = paper(rows);
+  const B = [[.5, .6], [.6, .7], [.7, .8], [.8, .9], [.9, 1.01]];
+  $("honest").innerHTML = B.map(([lo, hi]) => {
+    const w = rows.filter(ws => hist[ws].p5 != null && Math.max(hist[ws].p5, 1 - hist[ws].p5) >= lo && Math.max(hist[ws].p5, 1 - hist[ws].p5) < hi);
+    const won = w.filter(ws => (hist[ws].p5 >= 0.5 ? "UP" : "DOWN") === hist[ws].res).length;
+    const pctW = w.length ? Math.round(100 * won / w.length) + "%" : "–";
+    return `<tr><td>${Math.round(lo * 100)}–${Math.min(100, Math.round(hi * 100))}%</td><td>${pctW}</td><td class="dim">${w.length}</td></tr>`;
+  }).join("");
   $("hist").innerHTML = rows.slice(0, 12).map(ws => {
     const h = hist[ws];
     const mark = !h.call5 || h.call5 === "NO CALL" ? "" : (h.call5 === h.res ? "&#10003;" : "&#10007;");
@@ -527,10 +549,10 @@ function update() {
   $("ktarget").textContent = k && k.target ? money(k.target) : (kalOK === false ? "can't reach Kalshi" : "–");
   if (k && k.bid && k.ask) {
     $("kprice").textContent = `${k.ask}¢ / ${100 - k.bid}¢`;
-    const eUp = fair - k.ask, eDown = k.bid - fair;
-    $("kedge").innerHTML = eUp >= 3 ? `<span class="u">Up looks ${eUp}¢ cheap on Kalshi.</span>`
-      : eDown >= 3 ? `<span class="d">Down looks ${eDown}¢ cheap on Kalshi.</span>`
-      : `<span class="dim" style="font-weight:400">Kalshi's prices match the bot. No edge right now.</span>`;
+    const e = edges(fair, k);
+    $("kedge").innerHTML = e.up >= 2 ? `<span class="u">Up looks ${e.up.toFixed(1)}¢ cheap on Kalshi, after the fee.</span>`
+      : e.down >= 2 ? `<span class="d">Down looks ${e.down.toFixed(1)}¢ cheap on Kalshi, after the fee.</span>`
+      : `<span class="dim" style="font-weight:400">No edge after Kalshi's fee right now.</span>`;
   } else { $("kprice").textContent = "–"; $("kedge").innerHTML = "&nbsp;"; }
   const m = parseFloat($("mkt").value);
   if (m > 0 && m < 100) {
@@ -542,11 +564,11 @@ function update() {
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
   lastCall = call;
   const h = hist[ws] = Object.assign(hist[ws] || {}, {call, p, open, last: px, lastT: priceT});
-  if (!h.call5 && now - ws >= 5 * MIN && now - ws < 6 * MIN) h.call5 = call;
+  if (!h.call5 && now - ws >= 5 * MIN && now - ws < 6 * MIN) { h.call5 = call; h.p5 = p; }
   if (!h.pick && !h.noPick && now - ws >= 5 * MIN && now - ws < 6 * MIN && k && k.bid && k.ask) {
-    const eUp = fair - k.ask, eDown = k.bid - fair;
-    if (eUp >= 3 && eUp >= eDown) h.pick = {side: "UP", cost: k.ask, fair};
-    else if (eDown >= 3) h.pick = {side: "DOWN", cost: 100 - k.bid, fair};
+    const e = edges(fair, k);
+    if (e.up >= 2 && e.up >= e.down) h.pick = {side: "UP", cost: k.ask, fee: kfee(k.ask), fair};
+    else if (e.down >= 2) h.pick = {side: "DOWN", cost: 100 - k.bid, fee: kfee(100 - k.bid), fair};
     else h.noPick = true;
   }
   if (open) h.open = open;
