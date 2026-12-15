@@ -42,12 +42,15 @@ td{padding:6px 0;border-top:1px solid var(--line)}
 .extra{display:flex;flex-direction:column;gap:10px;opacity:.78}
 .extra .v{font-size:17px}
 .xhead{font-size:12px;color:var(--dim);text-transform:none;margin-bottom:-4px}
+.seg{display:flex;gap:8px}.seg button{flex:1;font-weight:700}
+.seg button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <div class="top"><h1>BTC 15-min</h1><span id="win" class="dim"></span></div>
+  <div class="top"><h1><span id="coinName">BTC</span> 15-min</h1><span id="win" class="dim"></span></div>
+  <div class="seg"><button id="cBTC" type="button">BTC</button><button id="cXRP" type="button">XRP</button></div>
 
   <div class="ring">
     <svg viewBox="0 0 300 300" aria-hidden="true">
@@ -71,7 +74,7 @@ td{padding:6px 0;border-top:1px solid var(--line)}
 
   <div class="card" style="padding:14px 10px 8px">
     <div class="row" style="padding:0 4px;margin-bottom:4px;font-size:15px">
-      <span>BTC <b id="price">–</b></span><span id="move" class="dim">–</span>
+      <span><span id="coinLbl">BTC</span> <b id="price">–</b></span><span id="move" class="dim">–</span>
     </div>
     <div class="dim" id="openSrc" style="font-size:12px;padding:0 4px">&nbsp;</div>
     <svg id="chart" width="100%" height="200" viewBox="0 0 340 196" role="img" aria-label="Price since the window opened"></svg>
@@ -122,9 +125,9 @@ td{padding:6px 0;border-top:1px solid var(--line)}
     <button id="clr" type="button" style="margin-top:10px;color:var(--dim)">Clear history</button>
   </div>
 
-  <p class="note">The bot's % comes from how far BTC has moved since the window opened, compared with the time left and how jumpy
+  <p class="note">The bot's % comes from how far the coin has moved since the window opened, compared with the time left and how jumpy
   the price has been. The "extra info" boxes are untested and don't change the %. Early calls are weak (about 55%).
-  When Kalshi is connected, the bot measures from Kalshi's own target price, follows Kalshi's rule that the last minute's average decides, and grades windows by Kalshi's results. The live BTC price is an average of several exchanges, like Kalshi's index. Polymarket settles on its own price. Paper test = what minute-5 picks would have done at Kalshi's prices, after Kalshi's fee. Signals only, not advice.</p>
+  When Kalshi is connected, the bot measures from Kalshi's own target price, follows Kalshi's rule that the last minute's average decides, and grades windows by Kalshi's results. The live price is an average of several exchanges, like Kalshi's index. Polymarket settles on its own price. Paper test = what minute-5 picks would have done at Kalshi's prices, after Kalshi's fee. Signals only, not advice.</p>
   <details class="card" style="padding:12px 14px">
     <summary style="font-size:14px;color:var(--dim);min-height:24px">Kalshi relay setup</summary>
     <label for="relay" style="margin-top:10px">Paste your relay link (leave empty if you don't have one)</label>
@@ -138,7 +141,14 @@ td{padding:6px 0;border-top:1px solid var(--line)}
 <script>
 {
 const $ = id => document.getElementById(id);
-const MIN = 60000, WIN = 15 * MIN, CONF = 0.60, CB = "https://api.exchange.coinbase.com/products/BTC-USD";
+const MIN = 60000, WIN = 15 * MIN, CONF = 0.60;
+const COINS = {
+  BTC: {cb: "BTC-USD", kr: "XBTUSD", bs: "btcusd", gm: "btcusd", kal: "KXBTC15M", dp: 2, key: "btc15_hist_v1"},
+  XRP: {cb: "XRP-USD", kr: "XRPUSD", bs: "xrpusd", gm: "xrpusd", kal: "KXXRP15M", dp: 4, key: "xrp15_hist_v1"},
+};
+let coin = "BTC";
+try { const c = localStorage.getItem("btc15_coin"); if (COINS[c]) coin = c; } catch (e) {}
+let C = COINS[coin], CB = "https://api.exchange.coinbase.com/products/" + C.cb;
 const candles = new Map();          // minute start (ms) -> {o,h,l,c,v}
 const ticks = [];                   // live prices seen while the page is open: [t, price]
 let price = null, priceT = 0, src = "", seenOpen = {};
@@ -161,7 +171,7 @@ async function loadCandles() {
     src = "Coinbase"; return;
   } catch (e) {}
   try {
-    const d = await getJSON("https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=60&limit=300");
+    const d = await getJSON(`https://www.bitstamp.net/api/v2/ohlc/${C.bs}/?step=60&limit=300`);
     for (const k of d.data.ohlc) candles.set(k.timestamp * 1000, {o: +k.open, h: +k.high, l: +k.low, c: +k.close, v: +k.volume});
     src = "Bitstamp";
   } catch (e) {}
@@ -170,16 +180,16 @@ let blendSrc = [], cbPrice = null, livePx = {};
 async function loadPrice() {
   const feeds = [
     ["Coinbase", CB + "/ticker", d => +d.price],
-    ["Kraken", "https://api.kraken.com/0/public/Ticker?pair=XBTUSD", d => +Object.values(d.result)[0].c[0]],
-    ["Bitstamp", "https://www.bitstamp.net/api/v2/ticker/btcusd/", d => +d.last],
-    ["Gemini", "https://api.gemini.com/v1/pubticker/btcusd", d => +d.last],
+    ["Kraken", `https://api.kraken.com/0/public/Ticker?pair=${C.kr}`, d => +Object.values(d.result)[0].c[0]],
+    ["Bitstamp", `https://www.bitstamp.net/api/v2/ticker/${C.bs}/`, d => +d.last],
+    ["Gemini", `https://api.gemini.com/v1/pubticker/${C.gm}`, d => +d.last],
   ];
   const got = await Promise.allSettled(feeds.map(async ([name, url, pick]) => {
     const p = pick(await getJSON(url)); if (!(p > 0)) throw 0; return [name, p];
   }));
   let ok = got.filter(g => g.status === "fulfilled").map(g => g.value);
   if (!ok.length) {
-    try { const d = await getJSON("https://api.coinbase.com/v2/prices/BTC-USD/spot"); ok = [["Coinbase", +d.data.amount]]; } catch (e) { return false; }
+    try { const d = await getJSON(`https://api.coinbase.com/v2/prices/${C.cb}/spot`); ok = [["Coinbase", +d.data.amount]]; } catch (e) { return false; }
   }
   const sorted = ok.map(x => x[1]).sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
   ok = ok.filter(x => Math.abs(x[1] / med - 1) < 0.003);          // drop a feed that is way off
@@ -192,11 +202,11 @@ async function loadPrice() {
 const exOpen = {Kraken: new Map(), Bitstamp: new Map(), Gemini: new Map()};   // minute start -> open price
 async function loadOtherCandles() {
   const jobs = [
-    ["Kraken", "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1",
+    ["Kraken", `https://api.kraken.com/0/public/OHLC?pair=${C.kr}&interval=1`,
       d => Object.values(d.result).find(Array.isArray).map(k => [k[0] * 1000, +k[1]])],
-    ["Bitstamp", "https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=60&limit=120",
+    ["Bitstamp", `https://www.bitstamp.net/api/v2/ohlc/${C.bs}/?step=60&limit=120`,
       d => d.data.ohlc.map(k => [k.timestamp * 1000, +k.open])],
-    ["Gemini", "https://api.gemini.com/v2/candles/btcusd/1m",
+    ["Gemini", `https://api.gemini.com/v2/candles/${C.gm}/1m`,
       d => d.map(k => [+k[0], +k[1]])],
   ];
   await Promise.allSettled(jobs.map(async ([name, url, pick]) => {
@@ -237,7 +247,7 @@ function cents(m, k) {   // Kalshi gives prices either as cents or as dollar str
 }
 async function loadKalshi() {
   try {
-    const d = await kget("/markets?series_ticker=KXBTC15M&status=open&limit=20");
+    const d = await kget(`/markets?series_ticker=${C.kal}&status=open&limit=20`);
     const end = (Math.floor(Date.now() / WIN) + 1) * WIN;
     const m = (d.markets || []).find(x => Math.abs(Date.parse(x.close_time) - end) < 60000);
     kal = m ? {ticker: m.ticker, target: +m.floor_strike || null, bid: cents(m, "yes_bid"), ask: cents(m, "yes_ask"), end} : null;
@@ -246,7 +256,7 @@ async function loadKalshi() {
 }
 async function loadKalshiResults() {
   try {
-    const d = await kget("/markets?series_ticker=KXBTC15M&status=settled&limit=40");
+    const d = await kget(`/markets?series_ticker=${C.kal}&status=settled&limit=40`);
     for (const m of d.markets || []) {
       if (m.result === "yes" || m.result === "no") kalRes[Date.parse(m.close_time) - WIN] = m.result === "yes" ? "UP" : "DOWN";
     }
@@ -290,7 +300,7 @@ function sd(r) {
 }
 const vol1m = () => Math.max(1e-5, sd(returns(60)) || 0.0006);
 const coinOpen = ws => { const c = candles.get(ws); return c ? c.o : (seenOpen[ws] || null); };
-const typedTarget = () => { const v = parseFloat(($("tgt").value || "").replace(/[$,\s]/g, "")); return v > 1000 ? v : null; };
+const typedTarget = () => { const v = parseFloat(($("tgt").value || "").replace(/[$,\s]/g, "")); return v > 0 ? v : null; };
 function basis(ws) {   // starting line + live price that belong together
   const k = kalNow(ws);
   if (k && k.target) return {open: k.target, px: price, src: "Kalshi's target price"};
@@ -332,10 +342,11 @@ function probUp(ws, now, open, price) {
 }
 
 // ---------------------------------------------------------------- formatting
-const money = (x, d = 2) => "$" + x.toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+const money = (x, d = C.dp) => "$" + x.toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+const num = x => { const d = C.dp === 2 ? 0 : C.dp; return x.toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d}); };
 const pct = (x, d = 3) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d) + "%";
 const fmtT = t => new Date(t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
-const short$ = x => x >= 1e6 ? "$" + (x / 1e6).toFixed(1) + "M" : "$" + Math.round(x / 1e3) + "K";
+const short$ = x => x >= 1e6 ? "$" + (x / 1e6).toFixed(1) + "M" : x >= 1e3 ? "$" + Math.round(x / 1e3) + "K" : "$" + Math.round(x);
 const clsOf = c => c === "UP" ? "u" : c === "DOWN" ? "d" : "dim";
 
 // ---------------------------------------------------------------- chart
@@ -364,12 +375,12 @@ function drawChart(ws, open, color, price, ti) {
     const yy = y(g).toFixed(1);
     if (Math.abs(y(g) - y(open)) < 14) { s += `<line x1="${X0}" y1="${yy}" x2="340" y2="${yy}" stroke="#26303a"/>`; continue; }
     s += `<line x1="${X0}" y1="${yy}" x2="340" y2="${yy}" stroke="#26303a"/>` +
-         `<text x="0" y="${(+yy + 4).toFixed(1)}" fill="#9fb0c0" font-size="11">${Math.round(g).toLocaleString()}</text>`;
+         `<text x="0" y="${(+yy + 4).toFixed(1)}" fill="#9fb0c0" font-size="11">${num(g)}</text>`;
   }
   const yo = y(open).toFixed(1);
   s += `<line x1="${X0}" y1="${yo}" x2="340" y2="${yo}" stroke="#c4ccd4" stroke-width="1.5" stroke-dasharray="5 5"/>` +
        `<rect x="0" y="${(+yo - 9).toFixed(1)}" width="48" height="17" rx="4" fill="#0f1419"/>` +
-       `<text x="2" y="${(+yo + 4).toFixed(1)}" fill="#f3f5f7" font-size="11" font-weight="700">${Math.round(open).toLocaleString()}</text>`;
+       `<text x="2" y="${(+yo + 4).toFixed(1)}" fill="#f3f5f7" font-size="11" font-weight="700">${num(open)}</text>`;
   const line = pts.map(([t, p]) => `${x(t).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
   s += `<polyline fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" points="${line}"/>`;
   const last = pts[pts.length - 1];
@@ -396,8 +407,8 @@ function drawExtras(open, price) {
   }
   // to flip
   const diff = price - open;
-  if (diff >= 0) { $("flipK").textContent = "To flip to Down"; $("flipV").textContent = "−$" + Math.round(diff).toLocaleString(); $("flipS").textContent = `a ${(100 * diff / price).toFixed(2)}% drop`; }
-  else { $("flipK").textContent = "To flip to Up"; $("flipV").textContent = "+$" + Math.round(-diff).toLocaleString(); $("flipS").textContent = `a ${(100 * -diff / price).toFixed(2)}% rise`; }
+  if (diff >= 0) { $("flipK").textContent = "To flip to Down"; $("flipV").textContent = "−$" + num(diff); $("flipS").textContent = `a ${(100 * diff / price).toFixed(2)}% drop`; }
+  else { $("flipK").textContent = "To flip to Up"; $("flipV").textContent = "+$" + num(-diff); $("flipS").textContent = `a ${(100 * -diff / price).toFixed(2)}% rise`; }
   // momentum
   const a1 = closeAgo(1), a5 = closeAgo(5);
   if (a1 && a5) {
@@ -424,7 +435,7 @@ function drawExtras(open, price) {
 }
 
 // ---------------------------------------------------------------- history (saved on this phone)
-const KEY = "btc15_hist_v1";
+let KEY = C.key;
 let hist = {};
 try { hist = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { hist = {}; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(hist)); } catch (e) {} };
@@ -535,7 +546,7 @@ function update() {
   $("arc").setAttribute("stroke", color);
   $("price").textContent = money(px);
   const diff = px - open;
-  $("move").textContent = `${diff >= 0 ? "+" : "−"}$${Math.abs(Math.round(diff)).toLocaleString()} · ${pct(100 * diff / open)}`;
+  $("move").textContent = `${diff >= 0 ? "+" : "−"}$${num(Math.abs(diff))} · ${pct(100 * diff / open)}`;
   $("move").className = diff >= 0 ? "u" : "d";
   $("move").style.fontWeight = "700";
   $("openSrc").textContent = `Measured from ${B.src} ${money(open)}`;
@@ -586,7 +597,7 @@ async function refreshPrice() {
   const now = Date.now(), ws = Math.floor(now / WIN) * WIN;
   if (ok) { ticks.push([now, price, cbPrice]); if (ticks.length > 400) ticks.shift(); }
   if (ok && !seenOpen[ws] && now - ws < 10000) seenOpen[ws] = price;
-  $("status").textContent = (ok ? `Live · updated ${new Date().toLocaleTimeString()} · BTC price: average of ${blendSrc.join(", ") || "Coinbase"}` : "Can't reach the price feed right now. Retrying…") +
+  $("status").textContent = (ok ? `Live · updated ${new Date().toLocaleTimeString()} · ${coin} price: average of ${blendSrc.join(", ") || "Coinbase"}` : "Can't reach the price feed right now. Retrying…") +
     (kalOK === true ? " · Kalshi connected" : kalOK === false ? " · Kalshi not reachable, using Coinbase's opening price" : "");
   update();
 }
@@ -595,6 +606,29 @@ async function refreshDepth() { await Promise.all([loadFlow(), loadBook()]); upd
 async function refreshKalshi() { await loadKalshi(); update(); }
 async function refreshKalshiResults() { await loadKalshiResults(); resolveHistory(Date.now()); drawHistory(Date.now()); }
 
+function showCoin() {
+  $("tgt").placeholder = coin === "XRP" ? "e.g. 2.1834" : "e.g. 44407.12";
+  $("coinName").textContent = coin; $("coinLbl").textContent = coin;
+  document.title = coin + " 15-min";
+  $("cBTC").classList.toggle("sel", coin === "BTC"); $("cXRP").classList.toggle("sel", coin === "XRP");
+}
+function setCoin(c) {
+  if (c === coin || !COINS[c]) return;
+  coin = c; C = COINS[c]; CB = "https://api.exchange.coinbase.com/products/" + C.cb;
+  try { localStorage.setItem("btc15_coin", c); } catch (e) {}
+  candles.clear(); ticks.length = 0; for (const n in exOpen) exOpen[n].clear();
+  for (const k in kalRes) delete kalRes[k];
+  seenOpen = {}; kal = null; flow = null; book = null; livePx = {}; price = null; cbPrice = null; lastCall = null;
+  KEY = C.key; try { hist = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { hist = {}; }
+  $("tgt").value = ""; $("mkt").value = ""; $("chart").innerHTML = "";
+  $("tgt").placeholder = c === "XRP" ? "e.g. 2.1834" : "e.g. 44407.12";
+  for (const id of ["buyP", "sellP", "bidP", "askP", "flipV", "momV", "jumpV", "actV", "price", "move"]) $(id).textContent = "–";
+  showCoin(); drawHistory(Date.now()); update();
+  refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(refreshKalshiResults);
+}
+$("cBTC").addEventListener("click", () => setCoin("BTC"));
+$("cXRP").addEventListener("click", () => setCoin("XRP"));
+showCoin();
 $("mkt").addEventListener("input", update);
 $("tgt").addEventListener("input", update);
 $("relay").value = relay;
