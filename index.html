@@ -42,7 +42,7 @@ h1{margin:0;font-size:20px;font-weight:800}
 #crRead div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .plain{font-size:14px;font-weight:600;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border-left:3px solid #64748b;line-height:1.4}
 .plain.u{border-left-color:#22c55e} .plain.d{border-left-color:#ef4444} .plain.w{border-left-color:#eab308}
-.plain::before{content:"In plain words: ";color:var(--dim);font-weight:500}
+.plain .pw{color:var(--dim);font-weight:500} .plain .act{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.12);color:var(--ink);font-weight:700} .plain .act b{color:#fbbf24}
 #bl{border:2px solid rgba(148,163,184,.3);transition:all .4s}
 #blBig{font-family:'Space Grotesk',Inter,sans-serif;font-size:34px;font-weight:800;line-height:1.1}
 #blHist{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px} #blHist .h{flex:0 0 auto;min-width:72px;border-radius:10px;padding:6px 8px;border:1px solid rgba(255,255,255,.1);font-size:11px;text-align:center}
@@ -155,6 +155,7 @@ h1{letter-spacing:.3px}
     <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Signals</b><span class="dim" style="font-size:12px">each thing in one word</span></div>
     <div id="sigHead" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:22px;font-weight:700">–</div>
     <div class="chipg" id="sigGrid"></div>
+    <div class="plain" id="plSig">–</div>
     <div class="note">▲ = points Up · ▼ = points Down · – = no lean. Only the ring, Learned model and Kalshi count toward the Green light; the rest are extra hints, not tested.</div>
   </div>
 
@@ -164,8 +165,19 @@ h1{letter-spacing:.3px}
     </div>
     <div id="glBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:700;margin:4px 0 8px;color:var(--none)">–</div>
     <div id="glList" style="font-size:14px;line-height:1.7"></div>
+    <div class="plain" id="plGl" style="margin-top:8px">–</div>
     <div id="glScore" style="font-size:13px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)"></div>
     <p class="note" style="margin-top:6px">Lights only when all 5 checks agree, between minutes 5 and 10. Paper only · not tested enough for real money yet.</p>
+  </div>
+
+  <div class="card" id="hx" style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">What usually happens</b><span class="dim" style="font-size:12px">from your past windows</span></div>
+    <div id="hxLike" style="font-size:14px;line-height:1.45"></div>
+    <div class="plain" id="plHx1">–</div>
+    <div style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px"><b style="font-size:14px">Is Kalshi's price right?</b> <span class="dim" style="font-size:12px">at minute 5, after fees</span></div>
+    <div id="hxTab" style="font-size:13px"></div>
+    <div class="plain" id="plHx2">–</div>
+    <div class="note">Uses the 24/7 relay's finished windows for this coin. Small samples (under 20) can mislead, so they show in gray.</div>
   </div>
 
   <div class="card" id="stk">
@@ -246,6 +258,7 @@ h1{letter-spacing:.3px}
 
   <div class="extra">
   <div class="xhead">Extra info · not tested, doesn't change the bot's %</div>
+  <div class="plain" id="plX">–</div>
   <div class="card" style="display:flex;flex-direction:column;gap:9px">
     <div id="bsHost" style="font-size:14px;font-weight:600;color:var(--dim)">Buy vs sell pressure</div>
     <div class="row" style="font-size:13px"><span class="u" id="buyP">Buys –</span><span class="dim">trades, last 2 min</span><span class="d" id="sellP">Sells –</span></div>
@@ -288,6 +301,7 @@ h1{letter-spacing:.3px}
     <div id="recE" class="dim" style="font-size:13px">Early call (minute 2): no calls yet</div>
     <div id="paper247" style="font-size:13px;margin:8px 0 6px;color:var(--ink)"></div>
     <div id="stopRule" style="font-size:13px;margin:6px 0;padding:8px 10px;border-radius:10px;display:none"></div>
+    <div class="plain" id="plRec" style="margin:6px 0">–</div>
     <div id="ptab" style="font-size:13px;margin:4px 0 6px"></div>
     <div id="picky" style="font-size:13px;margin:4px 0 6px"></div>
     <div id="vers" style="font-size:13px;margin:4px 0 6px"></div>
@@ -1343,6 +1357,7 @@ function update() {
   if (crData[(crCoin || coin) + crTf]) drawCR();
   drawSignals(ws, now, call, px, open, k);
   drawPlain(ws, now, call, p, px, open, k);
+  drawHistoryCheck(ws, now, px, open, k);
   $("news").textContent = nf === 1 ? "⚠ US data-release time · prices can jump" : nf === 2 ? "⚠ Fed time on announcement days · prices can jump" : "";
 
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
@@ -1571,9 +1586,55 @@ function drawCR() {
     else if (g && g.side === ring) msg = `🟢 Chart, ring and Green light all say ${ring}. This is the kind of setup a trader takes (paper only for us).`;
     else msg = `✅ Chart agrees with the ring (${ring}). A trader would still wait for a fair Kalshi price (the Green light).`;
   }
-  $("crDo").textContent = msg;
+  $("crDo").textContent = "👉 What to do: " + msg.replace(/^[^\w]+/u, "");
 }
-function plain(id, txt, kind) { const e = $(id); if (!e) return; e.textContent = txt; e.className = "plain" + (kind ? " " + kind : ""); }
+function drawHistoryCheck(ws, now, px, open, k) {
+  const W = server && server.windows ? Object.values(server.windows).filter(w => w.res) : [];
+  const el = (now - ws) / MIN, early = el < 5, pc = x => Math.round(100 * x);
+  // 1) windows like this one: same-size lead at the same point (minute 2 or minute 5)
+  const lead = open ? px / open - 1 : 0, side = lead >= 0 ? "UP" : "DOWN";
+  const pts = W.map(w => { const r = early ? w.e2 : w; return r && r.price && r.target ? {l: r.price / r.target - 1, res: w.res} : null; }).filter(Boolean);
+  let like = null;
+  if (pts.length >= 30 && Math.abs(lead) > 0) {
+    const near = pts.slice().sort((a, b) => Math.abs(Math.abs(a.l) - Math.abs(lead)) - Math.abs(Math.abs(b.l) - Math.abs(lead))).slice(0, 30);
+    const won = near.filter(x => (x.l >= 0 ? "UP" : "DOWN") === x.res).length;
+    like = {n: near.length, won, rate: won / near.length};
+  }
+  const when = early ? "minute 2" : "minute 5";
+  $("hxLike").innerHTML = `<b>Windows like this one</b><br>` + (like
+    ? `${side === "UP" ? "Up" : "Down"} is ahead by ${(Math.abs(lead) * 100).toFixed(3)}%. In the ${like.n} past windows with a lead about this size at ${when}, the side that was ahead won <b class="${like.rate >= 0.7 ? "u" : like.rate < 0.55 ? "d" : ""}">${like.won} of ${like.n} (${pc(like.rate)}%)</b>.`
+    : `<span class="dim">Needs 30 finished windows and a price lead to compare.</span>`);
+  if (like) {
+    const r = like.rate;
+    plain("plHx1", r >= 0.8 ? `Leads this size usually hold. ${side} wins most of the time from here.` : r >= 0.65 ? `Leads this size often hold, but not always. ${side} is favored.` : `Leads this size flip a lot. It's close to a coin flip.`, r >= 0.8 ? kdir(side) : r >= 0.65 ? "w" : "d",
+      r >= 0.8 ? `Good sign for ${side}, but only bet if the Green light is on, since Kalshi often charges for this already.` : r >= 0.65 ? "Be careful. Wait for the Green light." : "Stay out unless something else is very strong. This lead is too small to trust.");
+  } else plain("plHx1", "Not enough past windows yet.", "", "Nothing to do here yet.");
+  // 2) Kalshi's price vs what happened: does the favorite win as often as its price says?
+  const B = [[50, 60], [60, 70], [70, 80], [80, 90], [90, 100]], rows = [];
+  for (const [a, b] of B) {
+    const xs = W.filter(w => w.bid && w.ask && w.ask - w.bid <= 3).map(w => { const mid = (w.bid + w.ask) / 2, fav = mid >= 50 ? "UP" : "DOWN", cost = fav === "UP" ? w.ask : 100 - w.bid; return {fav, cost, res: w.res}; })
+      .filter(x => x.cost >= a && x.cost < b);
+    if (!xs.length) { rows.push({a, b, n: 0}); continue; }
+    const won = xs.filter(x => x.fav === x.res).length, avg = xs.reduce((t, x) => t + x.cost, 0) / xs.length;
+    const val = 100 * won / xs.length - avg - kfee(avg);   // cents per $1 share after fee
+    rows.push({a, b, n: xs.length, won, avg, val});
+  }
+  $("hxTab").innerHTML = `<table style="width:100%;font-size:13px"><thead><tr><th>Favorite costs</th><th>Won</th><th>Per $1, after fee</th><th></th></tr></thead><tbody>` +
+    rows.map(r => r.n ? `<tr style="${r.n < 20 ? "opacity:.55" : ""}"><td>${r.a}–${r.b - 1}¢</td><td>${r.won}/${r.n} (${pc(r.won / r.n)}%)</td><td class="${r.val >= 0 ? "u" : "d"}">${r.val >= 0 ? "+" : "−"}${Math.abs(r.val).toFixed(1)}¢</td><td>${r.n < 20 ? "few" : r.val >= 2 ? "✅ cheap" : r.val <= -2 ? "❌ pricey" : "fair"}</td></tr>` : `<tr class="dim"><td>${r.a}–${r.b - 1}¢</td><td colspan="3">none yet</td></tr>`).join("") + `</tbody></table>`;
+  if (k && k.bid && k.ask) {
+    const mid = (k.bid + k.ask) / 2, fav = mid >= 50 ? "UP" : "DOWN", cost = fav === "UP" ? k.ask : 100 - k.bid, r = rows.find(x => cost >= x.a && cost < x.b);
+    if (r && r.n >= 20) plain("plHx2", `Right now the favorite (${fav}) costs ${cost}¢. In your data, favorites at ${r.a}–${r.b - 1}¢ won ${pc(r.won / r.n)}% of the time, so buying them was ${r.val >= 2 ? "a good deal" : r.val <= -2 ? "a bad deal" : "about break-even"}.`, r.val >= 2 ? "u" : r.val <= -2 ? "d" : "w",
+      r.val >= 2 ? `Favorites at this price have been cheap. If the bot also says ${fav} and the Green light is on, that's a strong play (paper).` : r.val <= -2 ? `Favorites at this price have lost money. Don't buy ${fav} at ${cost}¢ unless the Green light says so.` : "No real edge from the price alone. Go by the Green light.");
+    else plain("plHx2", `Right now the favorite (${fav}) costs ${cost}¢. Not enough past windows at this price to judge yet.`, "w", "Go by the Green light. This check needs more data.");
+  } else plain("plHx2", "Kalshi prices aren't loaded yet.", "", "Wait for prices to load.");
+}
+const kdir = d => d === "UP" ? "u" : d === "DOWN" ? "d" : "";
+function plain(id, txt, kind, act) {
+  const e = $(id); if (!e) return;
+  const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  e.innerHTML = `<span class="pw">In plain words: </span>${esc(txt)}` + (act ? `<div class="act"><b>👉 What to do:</b> ${esc(act)}</div>` : "");
+  e.className = "plain" + (kind ? " " + kind : "");
+}
 function drawPlain(ws, now, call, p, px, open, k) {
   const el = (now - ws) / MIN, T = id => ($(id) ? $(id).textContent : ""), h = hist[ws] || {};
   const dirOf = t => /^\s*(Leans\s+)?UP|▲/.test(t) ? "UP" : /^\s*(Leans\s+)?DOWN|▼/.test(t) ? "DOWN" : null;
@@ -1583,18 +1644,40 @@ function drawPlain(ws, now, call, p, px, open, k) {
   const kh = $("kedge").innerHTML, kYes = kh.includes("✓"), kSide = /Up looks/.test(kh) ? "UP" : /Down looks/.test(kh) ? "DOWN" : null;
   const cr = chartRead ? chartRead.dir : null;
   // each card in one sentence
-  const sb = T("stkBig"), sd = dirOf(sb);
-  plain("plStk", sd ? `Stack says ${sd}. One of its rules passed and locked the call.` : el < 7 ? "Still checking its rules (minutes 1–7). No call yet." : "No rule passed this window, so the stack stays out.", sd ? kd(sd) : "w");
+  const sb = T("stkBig"), sd = dirOf(sb), lag = /LAG/.test(sb);
+  plain("plStk", sd ? `Stack says ${sd}. One of its rules passed and locked the call.` : el < 7 ? "Still checking its rules (minutes 1–7). No call yet." : "No rule passed this window, so the stack stays out.", sd ? kd(sd) : "w",
+    sd ? (lag ? "LAG just means one side looked cheap. It's a price bet, not a direction call, so don't follow it. Go by the Bottom line." : "Treat it as a hint only. Only bet if the Green light turns on.") : el < 7 ? "Nothing yet. Keep watching." : "Ignore the stack this window.");
   const ed = dirOf(T("eCall"));
-  plain("plEarly", ed ? `Early guess: ${ed}. It's made at minute 2, so it's riskier than the main call.` : "No early lean: it's too close to call this early.", kd(ed));
-  plain("plLrn", !learn ? (el < 5 ? "Waits for minute 5 before it calls." : "No call from the learned model this window.") : ring && learn === ring ? `Says ${learn}. It agrees with the main call, which is a good sign.` : ring ? `Says ${learn}, but the main call says ${ring}. They disagree, so be careful.` : `Says ${learn}, but the main call is EVEN.`, learn ? (ring && learn !== ring ? "w" : kd(learn)) : "w");
+  plain("plEarly", ed ? `Early guess: ${ed}. It's made at minute 2, so it's riskier than the main call.` : "No early lean: it's too close to call this early.", kd(ed),
+    ed ? (el < 5 ? `Don't bet yet. Use it as a heads-up that ${ed} might be coming, and wait for the minute-5 call.` : `Heads-up only. The main call (ring) is in charge now.`) : "Nothing to do. Wait for minute 5.");
+  plain("plLrn", !learn ? (el < 5 ? "Waits for minute 5 before it calls." : "No call from the learned model this window.") : ring && learn === ring ? `Says ${learn}. It agrees with the main call, which is a good sign.` : ring ? `Says ${learn}, but the main call says ${ring}. They disagree, so be careful.` : `Says ${learn}, but the main call is EVEN.`, learn ? (ring && learn !== ring ? "w" : kd(learn)) : "w",
+    !learn ? (el < 5 ? "Wait for minute 5." : "Without this check there's no Green light, so stay out.") : ring && learn === ring ? "Good. Next, check the Kalshi card for a fair price." : "Skip this window: the two smart models don't agree.");
   const pl = T("gPl"), flip = parseFloat(T("gFv"));
-  const press = /BUY/.test(pl) ? "buyers are pushing harder" : /SELL/.test(pl) ? "sellers are pushing harder" : "buyers and sellers are about even";
+  const pDir = /BUY/.test(pl) ? "UP" : /SELL/.test(pl) ? "DOWN" : null;
+  const press = pDir === "UP" ? "buyers are pushing harder" : pDir === "DOWN" ? "sellers are pushing harder" : "buyers and sellers are about even";
   const fr = isNaN(flip) ? "" : flip < 10 ? "The winning side looks safe." : flip < 25 ? "Some chance it flips, so watch it." : flip < 40 ? "Real danger it flips." : "It's basically a coin flip right now.";
-  plain("plMet", `Right now ${press}. ${fr}`, isNaN(flip) ? "" : flip < 10 ? "u" : flip < 25 ? "w" : "d");
-  const diff = px - open;
-  plain("plChart", `Price is ${diff >= 0 ? "above" : "below"} the target by $${num(Math.abs(diff))}, so ${diff >= 0 ? "UP" : "DOWN"} is winning right now.`, diff >= 0 ? "u" : "d");
-  plain("plK", !k || !k.bid ? "Kalshi prices aren't loaded yet." : kYes && kSide ? `YES: ${kSide === "UP" ? "Up" : "Down"} is priced cheaper than the bot thinks it's worth, and it's in your 50–80¢ zone.` : /skip/.test(kh) ? "NO: there's a gap, but it breaks one of your rules, so skip." : "NO: Kalshi's price is fair, so there's nothing to gain.", kYes ? kd(kSide) : "");
+  plain("plMet", `Right now ${press}. ${fr}`, isNaN(flip) ? "" : flip < 10 ? "u" : flip < 25 ? "w" : "d",
+    isNaN(flip) ? "Wait for the meters to load." : flip >= 25 ? "Too risky. Don't get in this window." : ring && pDir && pDir !== ring ? `Pressure is pushing against the ${ring} call. Be extra careful, and only go if the Green light is on.` : flip >= 10 ? "OK, but don't add more. Only go if the Green light is on." : "Looks steady. Follow the Bottom line.");
+  const diff = px - open, win = diff >= 0 ? "UP" : "DOWN";
+  plain("plChart", `Price is ${diff >= 0 ? "above" : "below"} the target by $${num(Math.abs(diff))}, so ${win} is winning right now.`, diff >= 0 ? "u" : "d",
+    el < 5 ? "Don't decide from this yet. Price swings a lot early; wait for the minute-5 call." : ring && ring !== win ? `The ring says ${ring} even though ${win} is ahead right now. Stay careful and follow the Bottom line.` : "Follow the Bottom line. This chart just shows who's ahead right now.");
+  plain("plK", !k || !k.bid ? "Kalshi prices aren't loaded yet." : kYes && kSide ? `YES: ${kSide === "UP" ? "Up" : "Down"} is priced cheaper than the bot thinks it's worth, and it's in your 50–80¢ zone.` : /skip/.test(kh) ? "NO: there's a gap, but it breaks one of your rules, so skip." : "NO: Kalshi's price is fair, so there's nothing to gain.", kYes ? kd(kSide) : "",
+    !k || !k.bid ? "Wait for prices to load." : kYes && kSide && kSide === ring ? `This is a good price for ${kSide}. If the Green light is on, that's your paper play.` : kYes && kSide ? `The cheap side (${kSide}) is against the main call. Don't buy it.` : "Don't buy. The price isn't worth it right now.");
+  // signals card
+  const big3 = ring && learn === ring && kYes && kSide === ring;
+  plain("plSig", big3 ? `The 3 main signals (ring, learned, Kalshi) all say ${ring}.` : !ring ? "The ring says EVEN, so the signals have nothing to agree on." : "The 3 main signals don't all agree yet.", big3 ? kd(ring) : "w",
+    big3 ? "Check the Green light card. This could be a play." : el < 5 ? "Wait for minute 5." : el < 10 ? "Wait. If they all line up before minute 10, the Green light turns on." : "Done for this window. Wait for the next one.");
+  // green light card
+  plain("plGl", h.gl ? `Green light is ON for ${h.gl.side} at ${h.gl.cost}¢.` : el < 5 ? "The checks start at minute 5." : el < 10 ? "Not all 5 checks pass yet." : "No green light this window.", h.gl ? kd(h.gl.side) : "w",
+    h.gl ? `Paper only: write down ${fmtT(ws)}, ${h.gl.side}, ${h.gl.cost}¢. After the window ends, see if it won.` : el < 5 ? `Wait about ${Math.ceil(5 - el)} min.` : el < 10 ? "Keep watching until minute 10. Don't force it." : "Wait for the next window.");
+  // extras
+  const tr = flow && flow.buy + flow.sell > 0 ? flow.buy / (flow.buy + flow.sell) : null, mv = T("momV"), jp = T("jumpV");
+  plain("plX", `Trades: ${tr == null ? "–" : tr > 0.6 ? "mostly buyers" : tr < 0.4 ? "mostly sellers" : "mixed"}. Momentum: ${mv ? mv.toLowerCase() : "–"}. Jumpiness: ${jp ? jp.toLowerCase() : "–"}.`, jp === "Jumpy" ? "w" : "",
+    jp === "Jumpy" ? "It's jumpy right now. Be careful even with a Green light." : "These are hints only. Never bet on them alone; go by the Bottom line.");
+  // record
+  const sr = typeof stopLvl !== "undefined" ? stopLvl : "ok";
+  plain("plRec", sr === "red" ? "The 24/7 paper test is losing money after fees." : sr === "yellow" ? "The paper test is on a cold streak." : "The paper test isn't losing right now.", sr === "red" ? "d" : sr === "yellow" ? "w" : "u",
+    sr === "red" ? "STOP. Don't use real money on these picks." : sr === "yellow" ? "Pause, and let more data come in before trusting it." : "Keep paper testing. Don't use real money until the test has enough picks to confirm the edge.");
   // bottom line
   let big, why, kind;
   const g = h.gl;
