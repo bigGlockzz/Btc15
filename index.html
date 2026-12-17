@@ -117,6 +117,7 @@ h1{letter-spacing:.3px}
     <div class="in">
       <div id="big" style="color:var(--none)">…</div>
       <div id="chance">loading prices</div>
+      <div id="news" style="font-size:12px;font-weight:700;color:#fbbf24;min-height:0"></div>
       <div id="cd">--:--</div>
       <div class="dim" style="font-size:13px">left in window</div>
     </div>
@@ -142,6 +143,14 @@ h1{letter-spacing:.3px}
     <div id="eWhy" class="dim" style="font-size:13px">&nbsp;</div>
     <div id="eEdge" style="font-size:14px;font-weight:700">&nbsp;</div>
     <div class="note">Untested · locks in at minute 2 · its own scorecard in Record decides if it's any good. The ring above stays the main call.</div>
+  </div>
+
+  <div class="card" id="lrn" style="display:flex;flex-direction:column;gap:8px;border:1px solid rgba(96,165,250,.35)">
+    <div class="row"><b style="font-size:15px;white-space:nowrap">Learned model <span style="font-size:11px;font-weight:700;color:var(--bg);background:#60a5fa;border-radius:6px;padding:1px 6px;vertical-align:2px">LEARNING</span></b><span id="lrnWhen" class="dim mono" style="font-size:11px;text-align:right"></span></div>
+    <div id="lrnBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none);text-shadow:0 0 14px currentColor">–</div>
+    <div id="lrnScore" style="font-size:13px">&nbsp;</div>
+    <div id="lrnWho" class="dim" style="font-size:12px">&nbsp;</div>
+    <div class="note">Teaches itself from the relay's finished windows: which signals (main math, Kalshi's price, high/low jumpiness, pressure, momentum, hour, news times, futures, Polymarket, and Bitcoin's lead for XRP) really predicted the winner. Graded only on windows it hadn't seen yet. Calls at minute 5 once the relay records it. Gets smarter as data grows.</div>
   </div>
 
   <div class="card" id="meters" style="display:flex;flex-direction:column;gap:10px">
@@ -209,7 +218,9 @@ h1{letter-spacing:.3px}
     <div id="recF" class="dim" style="font-size:13px">Final call: no calls yet</div>
     <div id="recE" class="dim" style="font-size:13px">Early call (minute 2): no calls yet</div>
     <div id="paper247" style="font-size:13px;margin:8px 0 6px;color:var(--ink)"></div>
+    <div id="stopRule" style="font-size:13px;margin:6px 0;padding:8px 10px;border-radius:10px;display:none"></div>
     <div id="ptab" style="font-size:13px;margin:4px 0 6px"></div>
+    <div id="picky" style="font-size:13px;margin:4px 0 6px"></div>
     <div id="vers" style="font-size:13px;margin:4px 0 6px"></div>
     <div id="hours" class="dim" style="font-size:13px;margin:2px 0 6px"></div>
     <div id="paper" style="font-size:13px;margin:6px 0 8px;color:var(--dim)">Paper test vs Kalshi: no picks yet.</div>
@@ -427,17 +438,25 @@ async function loadKalshi() {
     kalOK = true;
   } catch (e) { kal = null; kalOK = false; }
 }
-let kbook = null;   // Kalshi order book lean: money bidding for Up vs for Down
+let kbook = null, kbookWhy = "";   // Kalshi order book lean: money bidding for Up vs for Down
 async function loadKBook() {
-  if (!kal || !kal.ticker) { kbook = null; return; }
   try {
-    const d = await kget(`/markets/${kal.ticker}/orderbook`);
-    const ob = d.orderbook || {};
-    const side = (a, b) => (ob[a] || ob[b] || []).map(([p, q]) => [p > 1 ? +p / 100 : +p, +q]);
+    let d;
+    if (relay) {
+      const r = await getJSON(`${relay}/book?coin=${coin}`);
+      if (r.error || r.status !== 200) { kbook = null; kbookWhy = r.error || `Kalshi said ${r.status}`; return; }
+      d = r.book;
+    } else {
+      if (!kal || !kal.ticker) { kbook = null; kbookWhy = "no market"; return; }
+      d = await kget(`/markets/${kal.ticker}/orderbook`);
+    }
+    const ob = (d && (d.orderbook || d.orderbook_fp)) || d || {};
+    const side = (a, b) => (ob[b] || ob[a] || []).map(([p, q]) => [+p > 1 ? +p / 100 : +p, +q]);
     const sum = l => l.slice(-20).reduce((t, [p, q]) => t + p * q, 0);
     const up = sum(side("yes", "yes_dollars")), dn = sum(side("no", "no_dollars"));
     kbook = up + dn > 0 ? {up, dn, score: 100 * (up - dn) / (up + dn)} : null;
-  } catch (e) { kbook = null; }
+    kbookWhy = kbook ? "" : "empty book";
+  } catch (e) { kbook = null; kbookWhy = "can't load"; }
 }
 async function loadKalshiResults() {
   try {
@@ -448,6 +467,15 @@ async function loadKalshiResults() {
   } catch (e) {}
 }
 const kfee = c => 7 * (c / 100) * (1 - c / 100);   // Kalshi taker fee in cents per contract at price c cents
+function inZone(side, fair, k) {   // his filters: 50-80c shares, not over 80% sure, no big gap when unsure
+  const cost = side === "UP" ? k.ask : 100 - k.bid, ps = (side === "UP" ? fair : 100 - fair) / 100;
+  const e = edges(fair, k), edge = side === "UP" ? e.up : e.down;
+  if (cost < 50) return {ok: false, why: `${cost}¢ is a long shot (under 50¢)`};
+  if (cost > 80) return {ok: false, why: `${cost}¢ is too expensive (over 80¢)`};
+  if (ps > 0.80) return {ok: false, why: "bot is over 80% sure, little left to win"};
+  if (edge >= 5 && ps < 0.65) return {ok: false, why: "big gap but the bot isn't confident, likely a trap"};
+  return {ok: true, why: "in the 50–80¢ zone"};
+}
 function edges(fair, k) {   // what each side is worth to you after paying the price and the fee
   return {up: fair - k.ask - kfee(k.ask), down: k.bid - fair - kfee(100 - k.bid)};
 }
@@ -710,7 +738,15 @@ function pnlOf(k, res, cash) {   // cents per $1 share after fees; cash = sell a
   if (cash && k.c90) return 90 - k.cost - (k.fee || kfee(k.cost)) - kfee(90);
   return (k.side === res ? 100 - k.cost : -k.cost) - (k.fee || kfee(k.cost));
 }
+function learnedPick(w) {   // paper pick from the learned % on a window it hadn't seen, with his zone rules
+  if (w.__q == null || !w.bid || !w.ask || w.ask - w.bid > 3) return null;
+  const k = {bid: w.bid, ask: w.ask}, fair = Math.round(w.__q * 100), e = edges(fair, k);
+  if (e.up >= 2 && e.up >= e.down && inZone("UP", fair, k).ok) return {side: "UP", cost: w.ask, fee: kfee(w.ask)};
+  if (e.down >= 2 && e.down > e.up && inZone("DOWN", fair, k).ok) return {side: "DOWN", cost: 100 - w.bid, fee: kfee(100 - w.bid)};
+  return null;
+}
 function paperTable() {
+  if (server && server.windows) { const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q; }
   if (!server || !server.windows) return "";
   const done = Object.values(server.windows).filter(w => w.res);
   const V = [
@@ -718,6 +754,7 @@ function paperTable() {
     ["Main + his filters", w => passFilters(w.pick) ? w.pick : null],
     ["Early call (min 2)", w => w.e2 && w.e2.pick],
     ["Stack (min 1–7)", w => w.st && w.st.pick],
+    ["Learned (unseen, zone)", w => learnedPick(w)],
   ];
   const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
   const rows = V.map(([name, f]) => {
@@ -731,6 +768,34 @@ function paperTable() {
   return `<details open><summary style="font-size:14px;min-height:28px">Paper tests side by side (24/7)</summary>
     <table style="font-size:13px;margin-top:6px"><thead><tr><th>Version</th><th>Won</th><th>Hold</th><th>Cash 90¢</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="note" style="margin-top:6px">$1 shares, after Kalshi's fees. "Hold" keeps the share to the end; "Cash 90¢" sells it if the price reached 90¢ first (checked once a minute). His filters: no shares under 50¢, nothing over 80% sure, and skip big gaps when the bot isn't confident.</p></details>`;
+}
+function drawStopRule() {
+  const el = $("stopRule");
+  if (!server || !server.windows) { el.style.display = "none"; return; }
+  const picks = Object.entries(server.windows).filter(([, w]) => w.res && w.pick).sort((a, b) => a[0] - b[0]).map(([, w]) => pnlOf(w.pick, w.res, false));
+  const n = picks.length, tot = picks.reduce((a, b) => a + b, 0), last = picks.slice(-20).reduce((a, b) => a + b, 0);
+  const $$ = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
+  let bg, bd, txt;
+  if (n >= 30 && tot < 0) { bg = "rgba(239,68,68,.15)"; bd = "#ef4444"; txt = `<b style="color:var(--downt)">STOP:</b> the 24/7 paper test is losing after fees (${n} picks, ${$$(tot)}). Don't bet real money on these picks.`; }
+  else if (n >= 20 && last <= -300) { bg = "rgba(234,179,8,.12)"; bd = "#eab308"; txt = `<b style="color:#fbbf24">Cold streak:</b> last 20 picks ${$$(last)}. Pause and let more data come in.`; }
+  else if (n < 30) { bg = "rgba(148,163,184,.08)"; bd = "#334155"; txt = `<b>Stop rule:</b> needs 30 finished picks before it can judge (${n} so far, ${$$(tot)}).`; }
+  else { bg = "rgba(34,197,94,.10)"; bd = "#22c55e"; txt = `<b style="color:var(--upt)">Stop rule OK:</b> ${n} picks, ${$$(tot)} total · last 20: ${$$(last)}.`; }
+  el.style.display = "block"; el.style.background = bg; el.style.border = `1px solid ${bd}`; el.innerHTML = txt;
+}
+function pickyTable() {   // how often the main call is right if it only calls at higher confidence
+  if (!server || !server.windows) return "";
+  const done = Object.values(server.windows).filter(w => w.res && w.p != null);
+  if (!done.length) return "";
+  const row = (thr, f) => {
+    const calls = done.filter(w => f(w) != null && Math.max(f(w), 1 - f(w)) >= thr);
+    const right = calls.filter(w => (f(w) >= 0.5 ? "UP" : "DOWN") === w.res).length;
+    return calls.length ? `${right}/${calls.length} <span class="dim">(${Math.round(100 * right / calls.length)}%)</span>` : `<span class="dim">–</span>`;
+  };
+  const share = thr => { const c = done.filter(w => Math.max(w.p, 1 - w.p) >= thr).length; return Math.round(100 * c / done.length) + "%"; };
+  const rows = [0.60, 0.65, 0.70, 0.75, 0.80].map(t => `<tr><td>${Math.round(t * 100)}%+</td><td>${row(t, w => w.p)}</td><td>${row(t, w => w.pF)}</td><td class="dim">${share(t)}</td></tr>`).join("");
+  return `<details><summary style="font-size:14px;min-height:28px">How picky should the main call be? (24/7)</summary>
+    <table style="font-size:13px;margin-top:6px"><thead><tr><th>Calls at</th><th>Main right</th><th>Fat-tail right</th><th>Windows called</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note" style="margin-top:6px">Pickier = right more often but calls fewer windows (the ring shows EVEN more). The ring uses 60% now. Needs 100+ windows before choosing.</p></details>`;
 }
 function stackOf(w) { if (!w || !w.st) return null; return w.st; }
 const RULES = ["TREND", "SCORER", "LAG", "FLIP", "RETEST", "FALLBACK"];
@@ -824,6 +889,107 @@ function drawStack(ws, now, open, px, k, pMain) {
   const why = st && st.side ? "" : st && st.out && st.why ? st.why : stLive.rules.filter(r => r.st !== "fire").map(r => `${r.name}${r.side ? " " + r.side : ""}: ${r.why}`).join("; ");
   $("stkWhy").textContent = why ? "▸ " + why : " ";
 }
+// ---------------------------------------------------------------- learned model (logistic regression, walk-forward)
+const lg = p => { p = Math.min(0.99, Math.max(0.01, p)); return Math.log(p / (1 - p)); };
+const sig = z => 1 / (1 + Math.exp(-z));
+const FEATS = [
+  ["main math", w => w.p != null ? lg(w.p) : NaN],
+  ["Kalshi price", w => w.mid != null ? lg(w.mid / 100) : (w.bid && w.ask ? lg((w.bid + w.ask) / 200) : NaN)],
+  ["high/low jumpiness", w => w.pP != null ? lg(w.pP) : NaN],
+  ["hour-aware jumpiness", w => w.pT != null ? lg(w.pT) : NaN],
+  ["Polymarket price", w => w.pm != null ? lg(w.pm / 100) : NaN],
+  ["1-min momentum", w => w.m1 != null ? w.m1 : NaN],
+  ["3-min momentum", w => w.m3 != null ? w.m3 : NaN],
+  ["buy/sell pressure", w => w.F != null ? w.F : NaN],
+  ["order book lean", w => w.B != null ? w.B : NaN],
+  ["1-hour trend", w => w.ret60 != null ? w.ret60 : NaN],
+  ["futures premium", w => w.fb != null ? Math.max(-30, Math.min(30, w.fb)) : NaN],
+  ["data-release time", w => w.nf != null ? (w.nf === 1 ? 1 : 0) : NaN],
+  ["Fed time", w => w.nf != null ? (w.nf === 2 ? 1 : 0) : NaN],
+  ["hour (a)", w => w.hr != null ? Math.sin(2 * Math.PI * w.hr / 24) : NaN],
+  ["hour (b)", w => w.hr != null ? Math.cos(2 * Math.PI * w.hr / 24) : NaN],
+  ["Bitcoin's 1-min move", w => w.xb1 != null ? w.xb1 : NaN],
+  ["Bitcoin's 3-min move", w => w.xb3 != null ? w.xb3 : NaN],
+  ["Bitcoin's window move", w => w.xbz != null ? Math.max(-4, Math.min(4, w.xbz)) : NaN],
+];
+function lrFit(rows, w0, iters = 140) {   // rows: [{x: raw features, y: 0/1}] -> model with scaling + weights
+  const d = FEATS.length, n = rows.length, mu = Array(d).fill(0), sd = Array(d).fill(1), cnt = Array(d).fill(0);
+  for (const r of rows) r.x.forEach((v, j) => { if (!isNaN(v)) { mu[j] += v; cnt[j]++; } });
+  for (let j = 0; j < d; j++) mu[j] = cnt[j] ? mu[j] / cnt[j] : 0;
+  const s2 = Array(d).fill(0);
+  for (const r of rows) r.x.forEach((v, j) => { if (!isNaN(v)) s2[j] += (v - mu[j]) ** 2; });
+  for (let j = 0; j < d; j++) sd[j] = cnt[j] > 5 ? Math.sqrt(s2[j] / cnt[j]) || 1 : 1;
+  const use = mu.map((_, j) => cnt[j] >= Math.max(20, 0.3 * n));            // only signals with enough history
+  const X = rows.map(r => r.x.map((v, j) => use[j] && !isNaN(v) ? (v - mu[j]) / sd[j] : 0));
+  let w = w0 && w0.length === d + 1 ? w0.slice() : Array(d + 1).fill(0);
+  const lam = 0.03, rate = 0.4;
+  for (let it = 0; it < iters; it++) {
+    const g = Array(d + 1).fill(0);
+    for (let i = 0; i < n; i++) {
+      let z = w[0]; for (let j = 0; j < d; j++) z += w[j + 1] * X[i][j];
+      const e = sig(z) - rows[i].y; g[0] += e; for (let j = 0; j < d; j++) g[j + 1] += e * X[i][j];
+    }
+    w[0] -= rate * g[0] / n;
+    for (let j = 0; j < d; j++) w[j + 1] -= rate * (g[j + 1] / n + lam * w[j + 1]);
+  }
+  return {w, mu, sd, use};
+}
+function lrPredict(m, x) {
+  let z = m.w[0]; x.forEach((v, j) => { if (m.use[j] && !isNaN(v)) z += m.w[j + 1] * (v - m.mu[j]) / m.sd[j]; });
+  return Math.min(0.99, Math.max(0.01, sig(z)));
+}
+var lrnCache = {key: "", model: null, oos: [], nTrain: 0};
+window.lrnWeights = () => { const L = learned(); return L.model ? FEATS.map(([n], j) => n + "=" + (L.model.use[j] ? L.model.w[j + 1].toFixed(2) : "off")).join(", ") : "none"; };
+function learned() {   // trains when new finished windows arrive; walk-forward grades on unseen windows
+  if (!server || !server.windows) return lrnCache;
+  const rows = Object.entries(server.windows).filter(([, w]) => w.res && w.p != null).sort((a, b) => a[0] - b[0])
+    .map(([k, w]) => ({k: +k, w, x: FEATS.map(([, f]) => f(w)), y: w.res === "UP" ? 1 : 0}));
+  const key = coin + ":" + rows.length + ":" + (rows.length ? rows[rows.length - 1].k : 0);
+  if (key === lrnCache.key) return lrnCache;
+  const WARM = 60, STEP = rows.length > 400 ? 40 : 20, oos = [];
+  let m = null;
+  for (let i = WARM; i < rows.length; i++) {
+    if (!m || (i - WARM) % STEP === 0) m = lrFit(rows.slice(0, i), m && m.w);
+    oos.push({k: rows[i].k, w: rows[i].w, q: lrPredict(m, rows[i].x)});
+  }
+  const model = rows.length >= 30 ? lrFit(rows, m && m.w, 300) : null;
+  lrnCache = {key, model, oos, nTrain: rows.length};
+  return lrnCache;
+}
+function drawLearned(ws) {
+  const L = learned(), cur = server && server.windows ? server.windows[ws] : null;
+  const el = (Date.now() - ws) / MIN;
+  if (!L.model) {
+    $("lrnBig").textContent = "STUDYING…"; $("lrnBig").style.color = "var(--none)";
+    $("lrnWhen").textContent = `${L.nTrain} windows`;
+    $("lrnScore").textContent = `Needs 30 finished windows to start learning (has ${L.nTrain}).`; $("lrnWho").textContent = " ";
+    return;
+  }
+  $("lrnWhen").textContent = `trained on ${L.nTrain}`;
+  if (cur && cur.p != null) {
+    const q = lrPredict(L.model, FEATS.map(([, f]) => f(cur))), c = callFor(q);
+    $("lrnBig").textContent = c === "NO CALL" ? `No call · ${Math.round(q * 100)}% Up` : `${c} · ${Math.round((c === "UP" ? q : 1 - q) * 100)}%`;
+    $("lrnBig").style.color = c === "UP" ? "var(--upt)" : c === "DOWN" ? "var(--downt)" : "var(--none)";
+  } else { $("lrnBig").textContent = el < 6 ? "Calls at minute 5" : "No minute-5 data"; $("lrnBig").style.color = "var(--none)"; }
+  // honest grade: only windows it hadn't seen
+  const o = L.oos;
+  if (o.length < 10) $("lrnScore").innerHTML = `<span class="dim">Grading starts after window 70 (has ${L.nTrain}). Until then, don't trust it.</span>`;
+  else {
+    const grade = f => { const cs = o.filter(r => f(r) > CONF || f(r) < 1 - CONF), rt = cs.filter(r => (f(r) > 0.5 ? "UP" : "DOWN") === r.w.res).length;
+      const miss = o.reduce((t, r) => t + (f(r) - (r.w.res === "UP" ? 1 : 0)) ** 2, 0) / o.length; return {cs: cs.length, rt, miss}; };
+    const a = grade(r => r.q), b = grade(r => r.w.p), better = a.miss < b.miss;
+    $("lrnScore").innerHTML = `On ${o.length} unseen windows · learned: ${a.rt}/${a.cs} right, miss ${a.miss.toFixed(3)} · main: ${b.rt}/${b.cs}, miss ${b.miss.toFixed(3)} → <b class="${better ? "u" : "d"}">${better ? "learned is ahead" : "main is ahead"}</b>`;
+  }
+  const top = FEATS.map(([n], j) => [n, L.model.use[j] ? L.model.w[j + 1] : 0]).filter(r => Math.abs(r[1]) > 0.03).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
+  $("lrnWho").textContent = top.length ? "Leans most on: " + top.map(([n, v]) => `${n} (${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(2)})`).join(" · ") : " ";
+}
+const newsNow = ws => {
+  const f = new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hour12: false});
+  const o = {}; for (const x of f.formatToParts(new Date(ws))) o[x.type] = x.value;
+  if (o.weekday === "Sat" || o.weekday === "Sun") return 0;
+  const h = +o.hour % 24, m = +o.minute;
+  return h === 8 && m === 30 ? 1 : h === 14 && m <= 30 ? 2 : 0;
+};
 // ---------------------------------------------------------------- meters (display only)
 function arcPath(cx, cy, r, a0, a1) {
   const p = a => [cx + r * Math.cos(Math.PI * (1 - a)), cy - r * Math.sin(Math.PI * (1 - a))];
@@ -857,7 +1023,7 @@ function drawMeters(ws, now, open, px, k, p) {
     const col = sc == null ? "#3b4652" : sc >= 0 ? "#22c55e" : "#ef4444";
     return `<div class="tf"><span class="dim mono">${label}</span><div class="tfb"><i style="left:50%;width:1px;background:#64748b"></i><i style="left:${left}%;width:${w}%;background:${col};box-shadow:0 0 8px ${col}"></i></div><span class="mono" style="text-align:right;color:${sc == null ? "var(--dim)" : col}">${sc == null ? note : (sc > 0 ? "+" : "") + Math.round(sc)}</span></div>`;
   };
-  $("tfBars").innerHTML = `<div class="dim mono" style="font-size:10px">BUY vs SELL · trades by timeframe + Kalshi's book</div>` + tfs.map(([l, f]) => bar(l, f && f.score, "…")).join("") + bar("Kalshi", kbook && kbook.score, "–") +
+  $("tfBars").innerHTML = `<div class="dim mono" style="font-size:10px">BUY vs SELL · trades by timeframe + Kalshi's book</div>` + tfs.map(([l, f]) => bar(l, f && f.score, "…")).join("") + bar("Kalshi", kbook && kbook.score, kbookWhy ? "n/a" : "–") + (kbookWhy ? `<div class="dim mono" style="font-size:10px">Kalshi book: ${kbookWhy}</div>` : "") +
     `<div class="dim mono" style="font-size:10px">${tapeMins()} min of trades collected while the app is open · 15m/60m fill in over time</div>`;
   // flip risk: chance the side that's winning now ends up losing
   const win = px >= open ? "UP" : "DOWN", flip = 100 * (win === "UP" ? 1 - p : p);
@@ -897,8 +1063,11 @@ function hoursLine() {
 }
 function versionsTable() {   // main bot vs the test versions, on the relay's finished windows
   if (!server || !server.windows) return "";
+  const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q;
   const done = Object.values(server.windows).filter(w => w.res);
-  const V = [["Main bot (min 5)", w => w.p], ["Hour-aware jumpiness (min 5)", w => w.pT], ["Early formula (min 5)", w => w.pE5], ["Early call (min 2)", w => w.e2 && w.e2.pE], ["Stack (min 1–7)", w => w.st && w.st.side ? (w.st.side === "UP" ? w.st.ps : 1 - w.st.ps) : null]];
+  const V = [["Main bot (min 5)", w => w.p], ["Hour-aware jumpiness (min 5)", w => w.pT], ["Early formula (min 5)", w => w.pE5], ["Fat tails (min 5)", w => w.pF], ["High/low jumpiness (min 5)", w => w.pP],
+    ["Bot + Kalshi blend (min 5)", w => { const m = w.mid != null ? w.mid : (w.bid && w.ask ? (w.bid + w.ask) / 2 : null); return w.p != null && m ? sig((lg(w.p) + lg(m / 100)) / 2) : null; }],
+    ["Learned (unseen only)", w => w.__q], ["Early call (min 2)", w => w.e2 && w.e2.pE], ["Stack (min 1–7)", w => w.st && w.st.side ? (w.st.side === "UP" ? w.st.ps : 1 - w.st.ps) : null]];
   const rows = V.map(([name, f]) => {
     const ws = done.filter(w => f(w) != null);
     if (!ws.length) return `<tr><td>${name}</td><td class="dim">–</td><td class="dim">–</td></tr>`;
@@ -927,6 +1096,8 @@ function drawHistory(now) {
   }
   $("paper247").innerHTML = p247;
   $("ptab").innerHTML = paperTable();
+  $("picky").innerHTML = pickyTable();
+  drawStopRule();
   $("vers").innerHTML = versionsTable();
   $("hours").innerHTML = hoursLine();
   const B = [[.5, .6], [.6, .7], [.7, .8], [.8, .9], [.9, 1.01]];
@@ -1001,8 +1172,8 @@ function update() {
     $("kprice").textContent = `${k.ask}¢ / ${100 - k.bid}¢ · spread ${spread}¢`;
     const e = edges(fair, k);
     $("kedge").innerHTML = spread > 3 ? `<span class="dim" style="font-weight:400">Spread is wide (${spread}¢), so prices are unreliable right now. Skip.</span>`
-      : e.up >= 2 ? `<span class="u">Up looks ${e.up.toFixed(1)}¢ cheap on Kalshi, after the fee.</span>`
-      : e.down >= 2 ? `<span class="d">Down looks ${e.down.toFixed(1)}¢ cheap on Kalshi, after the fee.</span>`
+      : e.up >= 2 ? zoneMsg("UP", e.up, fair, k)
+      : e.down >= 2 ? zoneMsg("DOWN", e.down, fair, k)
       : `<span class="dim" style="font-weight:400">No edge after Kalshi's fee right now.</span>`;
   } else { $("kprice").textContent = "–"; $("kedge").innerHTML = "&nbsp;"; }
   const m = parseFloat($("mkt").value);
@@ -1015,6 +1186,9 @@ function update() {
   drawEarly(ws, now, open, px, k);
   drawStack(ws, now, open, px, k, p);
   drawMeters(ws, now, open, px, k, p);
+  drawLearned(ws);
+  const nf = newsNow(ws);
+  $("news").textContent = nf === 1 ? "⚠ US data-release time · prices can jump" : nf === 2 ? "⚠ Fed time on announcement days · prices can jump" : "";
 
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
   lastCall = call;
@@ -1023,12 +1197,17 @@ function update() {
   if (!h.pick && !h.noPick && now - ws >= 5 * MIN && now - ws < 6 * MIN && k && k.bid && k.ask) {
     const e = edges(fair, k);
     if (k.ask - k.bid > 3) h.noPick = true;
-    else if (e.up >= 2 && e.up >= e.down) h.pick = {side: "UP", cost: k.ask, fee: kfee(k.ask), fair};
-    else if (e.down >= 2) h.pick = {side: "DOWN", cost: 100 - k.bid, fee: kfee(100 - k.bid), fair};
+    else if (e.up >= 2 && e.up >= e.down && inZone("UP", fair, k).ok) h.pick = {side: "UP", cost: k.ask, fee: kfee(k.ask), fair};
+    else if (e.down >= 2 && e.down > e.up && inZone("DOWN", fair, k).ok) h.pick = {side: "DOWN", cost: 100 - k.bid, fee: kfee(100 - k.bid), fair};
     else h.noPick = true;
   }
   if (open) h.open = open;
   save();
+}
+function zoneMsg(side, edge, fair, k) {
+  const z = inZone(side, fair, k), c = side === "UP" ? "u" : "d";
+  return z.ok ? `<span class="${c}">${side === "UP" ? "Up" : "Down"} looks ${edge.toFixed(1)}¢ cheap after the fee · ✓ ${z.why}</span>`
+    : `<span class="dim" style="font-weight:400">${side === "UP" ? "Up" : "Down"} looks ${edge.toFixed(1)}¢ cheap, but skip: ${z.why}.</span>`;
 }
 function drawEarly(ws, now, open, px, k) {
   const E = earlyFor(ws, now, open, px), h = hist[ws] = hist[ws] || {};
