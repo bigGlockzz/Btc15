@@ -40,6 +40,13 @@ h1{margin:0;font-size:20px;font-weight:800}
 #cr .tg button.on{background:#f3f5f7;color:#0b0f14;border-color:#f3f5f7}
 #cr .lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--dim)} #cr .lg i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:3px;margin-right:4px}
 #crRead div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.plain{font-size:14px;font-weight:600;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border-left:3px solid #64748b;line-height:1.4}
+.plain.u{border-left-color:#22c55e} .plain.d{border-left-color:#ef4444} .plain.w{border-left-color:#eab308}
+.plain::before{content:"In plain words: ";color:var(--dim);font-weight:500}
+#bl{border:2px solid rgba(148,163,184,.3);transition:all .4s}
+#blBig{font-family:'Space Grotesk',Inter,sans-serif;font-size:34px;font-weight:800;line-height:1.1}
+#blHist{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px} #blHist .h{flex:0 0 auto;min-width:72px;border-radius:10px;padding:6px 8px;border:1px solid rgba(255,255,255,.1);font-size:11px;text-align:center}
+#blHist .h b{display:block;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .k{font-size:12px;color:var(--dim)} .v{font-size:20px;font-weight:800} .s{font-size:12px;color:var(--dim)}
 label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
@@ -135,6 +142,15 @@ h1{letter-spacing:.3px}
     </div>
   </div>
 
+  <div class="card" id="bl" style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Bottom line</b><span id="blWhen" class="dim" style="font-size:12px"></span></div>
+    <div id="blBig">–</div>
+    <div id="blWhy" style="font-size:14px;line-height:1.45"></div>
+    <div id="blLine" class="dim" style="font-size:12px"></div>
+    <div class="dim" style="font-size:11px;letter-spacing:.4px;margin-top:2px">LAST WINDOWS (this phone)</div>
+    <div id="blHist"></div>
+  </div>
+
   <div class="card" id="sigs" style="display:flex;flex-direction:column;gap:8px">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Signals</b><span class="dim" style="font-size:12px">each thing in one word</span></div>
     <div id="sigHead" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:22px;font-weight:700">–</div>
@@ -155,6 +171,7 @@ h1{letter-spacing:.3px}
   <div class="card" id="stk">
     <div class="row"><b style="font-size:15px;white-space:nowrap">Stack call <span style="font-size:11px;font-weight:700;color:var(--bg);background:#eab308;border-radius:6px;padding:1px 6px;vertical-align:2px">TEST</span></b><span id="stkWhen" class="dim mono" style="font-size:11px;text-align:right"></span></div>
     <div id="stkBig">–</div>
+    <div class="plain" id="plStk">–</div>
     <div id="stkSub" class="dim" style="font-size:13px;margin-top:-4px">&nbsp;</div>
     <div class="chips" id="chips"></div>
     <div>
@@ -169,6 +186,7 @@ h1{letter-spacing:.3px}
   <div class="card" id="early" style="display:flex;flex-direction:column;gap:6px">
     <div class="row"><b style="font-size:15px;white-space:nowrap">Early call <span style="font-size:11px;font-weight:700;color:var(--bg);background:var(--dim);border-radius:6px;padding:1px 6px;vertical-align:2px">TEST</span></b><span id="eWhen" class="dim" style="font-size:12px;text-align:right"></span></div>
     <div id="eCall" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none)">–</div>
+    <div class="plain" id="plEarly">–</div>
     <div id="eLrn" style="font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.25)">&nbsp;</div>
     <div id="eWhy" class="dim" style="font-size:13px">&nbsp;</div>
     <div id="eEdge" style="font-size:14px;font-weight:700">&nbsp;</div>
@@ -178,6 +196,7 @@ h1{letter-spacing:.3px}
   <div class="card" id="lrn" style="display:flex;flex-direction:column;gap:8px;border:1px solid rgba(96,165,250,.35)">
     <div class="row" style="flex-wrap:wrap;gap:4px"><b style="font-size:15px;white-space:nowrap">Learned model <span style="font-size:11px;font-weight:700;color:var(--bg);background:#60a5fa;border-radius:6px;padding:1px 6px;vertical-align:2px">LEARNING</span></b><span id="lrnWhen" class="dim mono" style="font-size:11px;text-align:right"></span></div>
     <div id="lrnBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none);text-shadow:0 0 14px currentColor">–</div>
+    <div class="plain" id="plLrn">–</div>
     <div id="lrnScore" style="font-size:13px">&nbsp;</div>
     <div id="lrnWho" class="dim" style="font-size:12px">&nbsp;</div>
     <div class="note">Teaches itself from the relay's finished windows: which signals (main math, Kalshi's price, high/low jumpiness, pressure, momentum, hour, news times, futures, Polymarket, and Bitcoin's lead for XRP) really predicted the winner. Graded only on windows it hadn't seen yet. Calls at minute 5 once the relay records it. Gets smarter as data grows.</div>
@@ -189,6 +208,7 @@ h1{letter-spacing:.3px}
       <div class="gauge"><div class="k dim mono">PRESSURE</div><svg id="gP" viewBox="0 0 160 96"></svg><div class="gv" id="gPv">–</div><div class="gl" id="gPl">&nbsp;</div></div>
       <div class="gauge"><div class="k dim mono">FLIP RISK</div><svg id="gF" viewBox="0 0 160 96"></svg><div class="gv" id="gFv">–</div><div class="gl" id="gFl">&nbsp;</div></div>
     </div>
+    <div class="plain" id="plMet">–</div>
     <div id="tfBars" style="display:flex;flex-direction:column;gap:5px"></div>
     <div class="boxes" id="flipBoxes"></div>
     <div>
@@ -208,6 +228,7 @@ h1{letter-spacing:.3px}
       <span><span id="coinLbl">BTC</span> <b id="price">–</b></span><span id="move" class="dim">–</span>
     </div>
     <div class="dim" id="openSrc" style="font-size:12px;padding:0 4px">&nbsp;</div>
+    <div class="plain" id="plChart" style="margin:6px 4px">–</div>
     <svg id="chart" width="100%" height="220" viewBox="0 0 340 198" role="img" aria-label="Price since the window opened"></svg>
   </div>
 
@@ -247,6 +268,7 @@ h1{letter-spacing:.3px}
     <div class="row" style="font-size:15px"><span class="dim">Up costs / Down costs</span><b id="kprice">–</b></div>
     <div class="row" style="font-size:15px"><span class="dim">Bot's fair price for Up</span><b id="fair" style="font-size:20px">–</b></div>
     <div id="kedge" style="font-size:15px;font-weight:700">&nbsp;</div>
+    <div class="plain" id="plK">–</div>
     <div style="border-top:1px solid var(--line);padding-top:10px">
       <label for="mkt">Polymarket's <b style="color:var(--ink)">Up</b> price (optional, cents)</label>
       <input id="mkt" type="number" inputmode="decimal" min="1" max="99" placeholder="e.g. 65">
@@ -1320,6 +1342,7 @@ function update() {
   crPx = px; crCall = call; drawProof();
   if (crData[(crCoin || coin) + crTf]) drawCR();
   drawSignals(ws, now, call, px, open, k);
+  drawPlain(ws, now, call, p, px, open, k);
   $("news").textContent = nf === 1 ? "⚠ US data-release time · prices can jump" : nf === 2 ? "⚠ Fed time on announcement days · prices can jump" : "";
 
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
@@ -1549,6 +1572,56 @@ function drawCR() {
     else msg = `✅ Chart agrees with the ring (${ring}). A trader would still wait for a fair Kalshi price (the Green light).`;
   }
   $("crDo").textContent = msg;
+}
+function plain(id, txt, kind) { const e = $(id); if (!e) return; e.textContent = txt; e.className = "plain" + (kind ? " " + kind : ""); }
+function drawPlain(ws, now, call, p, px, open, k) {
+  const el = (now - ws) / MIN, T = id => ($(id) ? $(id).textContent : ""), h = hist[ws] || {};
+  const dirOf = t => /^\s*(Leans\s+)?UP|▲/.test(t) ? "UP" : /^\s*(Leans\s+)?DOWN|▼/.test(t) ? "DOWN" : null;
+  const kd = d => d === "UP" ? "u" : d === "DOWN" ? "d" : "";
+  const ring = call === "UP" || call === "DOWN" ? call : null, sp = Math.round(100 * (call === "DOWN" ? 1 - p : p));
+  const learn = lrnNow && lrnNow.ws === ws && lrnNow.c !== "NO CALL" ? lrnNow.c : null;
+  const kh = $("kedge").innerHTML, kYes = kh.includes("✓"), kSide = /Up looks/.test(kh) ? "UP" : /Down looks/.test(kh) ? "DOWN" : null;
+  const cr = chartRead ? chartRead.dir : null;
+  // each card in one sentence
+  const sb = T("stkBig"), sd = dirOf(sb);
+  plain("plStk", sd ? `Stack says ${sd}. One of its rules passed and locked the call.` : el < 7 ? "Still checking its rules (minutes 1–7). No call yet." : "No rule passed this window, so the stack stays out.", sd ? kd(sd) : "w");
+  const ed = dirOf(T("eCall"));
+  plain("plEarly", ed ? `Early guess: ${ed}. It's made at minute 2, so it's riskier than the main call.` : "No early lean: it's too close to call this early.", kd(ed));
+  plain("plLrn", !learn ? (el < 5 ? "Waits for minute 5 before it calls." : "No call from the learned model this window.") : ring && learn === ring ? `Says ${learn}. It agrees with the main call, which is a good sign.` : ring ? `Says ${learn}, but the main call says ${ring}. They disagree, so be careful.` : `Says ${learn}, but the main call is EVEN.`, learn ? (ring && learn !== ring ? "w" : kd(learn)) : "w");
+  const pl = T("gPl"), flip = parseFloat(T("gFv"));
+  const press = /BUY/.test(pl) ? "buyers are pushing harder" : /SELL/.test(pl) ? "sellers are pushing harder" : "buyers and sellers are about even";
+  const fr = isNaN(flip) ? "" : flip < 10 ? "The winning side looks safe." : flip < 25 ? "Some chance it flips, so watch it." : flip < 40 ? "Real danger it flips." : "It's basically a coin flip right now.";
+  plain("plMet", `Right now ${press}. ${fr}`, isNaN(flip) ? "" : flip < 10 ? "u" : flip < 25 ? "w" : "d");
+  const diff = px - open;
+  plain("plChart", `Price is ${diff >= 0 ? "above" : "below"} the target by $${num(Math.abs(diff))}, so ${diff >= 0 ? "UP" : "DOWN"} is winning right now.`, diff >= 0 ? "u" : "d");
+  plain("plK", !k || !k.bid ? "Kalshi prices aren't loaded yet." : kYes && kSide ? `YES: ${kSide === "UP" ? "Up" : "Down"} is priced cheaper than the bot thinks it's worth, and it's in your 50–80¢ zone.` : /skip/.test(kh) ? "NO: there's a gap, but it breaks one of your rules, so skip." : "NO: Kalshi's price is fair, so there's nothing to gain.", kYes ? kd(kSide) : "");
+  // bottom line
+  let big, why, kind;
+  const g = h.gl;
+  if (g) { big = `🟢 PLAY ${g.side} at ${g.cost}¢`; kind = kd(g.side); why = `All 5 checks passed. This is a green-light window. Paper only for now: write it down and see if it wins.`; }
+  else if (el < 5) { big = ring ? `⏳ WAIT · leaning ${ring}` : "⏳ WAIT"; kind = "w"; why = `The main call locks in at minute 5 (in ${Math.ceil(5 - el)} min). Don't jump in early.`; }
+  else if (!ring) { big = "⚪ STAY OUT"; kind = ""; why = "Too close to call. Price is right near the target."; }
+  else if (el >= 10) { big = "⚪ STAY OUT"; kind = ""; why = "No green light this window, and it's too late to get a good price. Wait for the next window."; }
+  else if (learn && learn !== ring) { big = "🔴 STAY OUT"; kind = "d"; why = `The main call says ${ring} but the learned model says ${learn}. When they disagree, skip it.`; }
+  else if (!kYes || kSide !== ring) { big = `🟡 NO GOOD PRICE · ${ring}`; kind = "w"; why = `The bot thinks ${ring}, but Kalshi's price isn't good enough to buy. Wait a bit; it can still change before minute 10.`; }
+  else if (!learn) { big = `🟡 ALMOST · ${ring}`; kind = "w"; why = "Waiting on the learned model's minute-5 check."; }
+  else { big = `🟡 ALMOST · ${ring}`; kind = "w"; why = "Almost there. One of the safety checks (news time or stop rule) isn't clear."; }
+  const B = $("blBig"); B.textContent = big; B.style.color = kind === "u" ? "var(--upt)" : kind === "d" ? "var(--downt)" : kind === "w" ? "#fbbf24" : "var(--none)";
+  $("bl").style.borderColor = kind === "u" ? "#22c55e" : kind === "d" ? "#ef4444" : kind === "w" ? "#eab308" : "rgba(148,163,184,.3)";
+  $("bl").style.boxShadow = g ? `0 0 26px ${g.side === "UP" ? "rgba(34,197,94,.45)" : "rgba(239,68,68,.45)"}` : "";
+  $("blWhy").textContent = why;
+  const w = d => d === "UP" ? "▲UP" : d === "DOWN" ? "▼DOWN" : "–";
+  $("blLine").textContent = `Main ${ring ? w(ring) + " " + sp + "%" : "EVEN"} · Learned ${w(learn)} · Kalshi ${kYes && kSide ? "YES " + w(kSide) : "NO"} · Chart ${w(cr)} · Early ${w(ed)}`;
+  $("blWhen").textContent = `minute ${Math.min(15, Math.floor(el) + 1)} of 15`;
+  // last windows on this phone
+  const ks = Object.keys(hist).map(Number).filter(x => x < ws).sort((a, b) => b - a).slice(0, 8);
+  $("blHist").innerHTML = ks.length ? ks.map(x => {
+    const H = hist[x], t = fmtT(x);
+    if (H.gl) { const won = H.res ? H.gl.side === H.res : null;
+      return `<div class="h" style="border-color:${won === true ? "#22c55e" : won === false ? "#ef4444" : "rgba(255,255,255,.1)"}"><b>${H.gl.side === "UP" ? "▲" : "▼"} PLAY</b>${t}<br>${won === true ? "✅ won" : won === false ? "❌ lost" : "…"}</div>`; }
+    const c5 = H.call5 && H.call5 !== "NO CALL" ? H.call5 : null, ok = c5 && H.res ? c5 === H.res : null;
+    return `<div class="h"><b class="dim">STAYED OUT</b>${t}<br><span class="dim">${c5 ? `call ${c5 === "UP" ? "▲" : "▼"} ${ok === true ? "✓" : ok === false ? "✗" : ""}` : "even"}</span></div>`;
+  }).join("") : `<span class="dim" style="font-size:12px">Fills in as windows finish while the app is open.</span>`;
 }
 function setSig(host, key, txt, kind, tile) {
   if (!host) return;
