@@ -29,6 +29,17 @@ h1{margin:0;font-size:20px;font-weight:800}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}
 .bar div{transition:width .5s}
+.sig{display:inline-block;font:800 11px Inter,sans-serif;letter-spacing:.3px;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px;white-space:nowrap;border:1px solid}
+.sig.u{color:#4ade80;background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.5)} .sig.d{color:#f87171;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.5)}
+.sig.n{color:#94a3b8;background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.3)} .sig.w{color:#fbbf24;background:rgba(234,179,8,.12);border-color:rgba(234,179,8,.45)}
+.sigTile{display:table;margin:7px 0 0}
+#sigs .chipg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sigs .sc{border-radius:10px;padding:6px 4px;text-align:center;border:1px solid}
+#sigs .sc b{display:block;font:800 14px 'Space Grotesk',Inter,sans-serif} #sigs .sc span{font-size:10px;letter-spacing:.4px;color:var(--dim);text-transform:uppercase}
+#cr .tg{display:flex;gap:6px} #cr .tg button{flex:1;min-height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--dim);font-weight:700;font-size:13px}
+#cr .tg button.on{background:#f3f5f7;color:#0b0f14;border-color:#f3f5f7}
+#cr .lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--dim)} #cr .lg i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:3px;margin-right:4px}
+#crRead div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .k{font-size:12px;color:var(--dim)} .v{font-size:20px;font-weight:800} .s{font-size:12px;color:var(--dim)}
 label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
@@ -117,10 +128,28 @@ h1{letter-spacing:.3px}
     <div class="in">
       <div id="big" style="color:var(--none)">…</div>
       <div id="chance">loading prices</div>
+      <div id="calib" class="dim" style="font-size:12px;min-height:0"></div>
       <div id="news" style="font-size:12px;font-weight:700;color:#fbbf24;min-height:0"></div>
       <div id="cd">--:--</div>
       <div class="dim" style="font-size:13px">left in window</div>
     </div>
+  </div>
+
+  <div class="card" id="sigs" style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Signals</b><span class="dim" style="font-size:12px">each thing in one word</span></div>
+    <div id="sigHead" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:22px;font-weight:700">–</div>
+    <div class="chipg" id="sigGrid"></div>
+    <div class="note">▲ = points Up · ▼ = points Down · – = no lean. Only the ring, Learned model and Kalshi count toward the Green light; the rest are extra hints, not tested.</div>
+  </div>
+
+  <div class="card" id="gl" style="transition:box-shadow .4s,border-color .4s">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <b style="font-size:17px">Green light</b><span id="glWhen" class="dim" style="font-size:13px"></span>
+    </div>
+    <div id="glBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:700;margin:4px 0 8px;color:var(--none)">–</div>
+    <div id="glList" style="font-size:14px;line-height:1.7"></div>
+    <div id="glScore" style="font-size:13px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)"></div>
+    <p class="note" style="margin-top:6px">Lights only when all 5 checks agree, between minutes 5 and 10. Paper only · not tested enough for real money yet.</p>
   </div>
 
   <div class="card" id="stk">
@@ -140,13 +169,14 @@ h1{letter-spacing:.3px}
   <div class="card" id="early" style="display:flex;flex-direction:column;gap:6px">
     <div class="row"><b style="font-size:15px;white-space:nowrap">Early call <span style="font-size:11px;font-weight:700;color:var(--bg);background:var(--dim);border-radius:6px;padding:1px 6px;vertical-align:2px">TEST</span></b><span id="eWhen" class="dim" style="font-size:12px;text-align:right"></span></div>
     <div id="eCall" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none)">–</div>
+    <div id="eLrn" style="font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.25)">&nbsp;</div>
     <div id="eWhy" class="dim" style="font-size:13px">&nbsp;</div>
     <div id="eEdge" style="font-size:14px;font-weight:700">&nbsp;</div>
     <div class="note">Untested · locks in at minute 2 · its own scorecard in Record decides if it's any good. The ring above stays the main call.</div>
   </div>
 
   <div class="card" id="lrn" style="display:flex;flex-direction:column;gap:8px;border:1px solid rgba(96,165,250,.35)">
-    <div class="row"><b style="font-size:15px;white-space:nowrap">Learned model <span style="font-size:11px;font-weight:700;color:var(--bg);background:#60a5fa;border-radius:6px;padding:1px 6px;vertical-align:2px">LEARNING</span></b><span id="lrnWhen" class="dim mono" style="font-size:11px;text-align:right"></span></div>
+    <div class="row" style="flex-wrap:wrap;gap:4px"><b style="font-size:15px;white-space:nowrap">Learned model <span style="font-size:11px;font-weight:700;color:var(--bg);background:#60a5fa;border-radius:6px;padding:1px 6px;vertical-align:2px">LEARNING</span></b><span id="lrnWhen" class="dim mono" style="font-size:11px;text-align:right"></span></div>
     <div id="lrnBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none);text-shadow:0 0 14px currentColor">–</div>
     <div id="lrnScore" style="font-size:13px">&nbsp;</div>
     <div id="lrnWho" class="dim" style="font-size:12px">&nbsp;</div>
@@ -178,13 +208,25 @@ h1{letter-spacing:.3px}
       <span><span id="coinLbl">BTC</span> <b id="price">–</b></span><span id="move" class="dim">–</span>
     </div>
     <div class="dim" id="openSrc" style="font-size:12px;padding:0 4px">&nbsp;</div>
-    <svg id="chart" width="100%" height="200" viewBox="0 0 340 196" role="img" aria-label="Price since the window opened"></svg>
+    <svg id="chart" width="100%" height="220" viewBox="0 0 340 198" role="img" aria-label="Price since the window opened"></svg>
   </div>
+
+  <div class="card" id="cr" style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Chart read <span style="font-size:11px;font-weight:700;color:var(--bg);background:#a78bfa;border-radius:6px;padding:1px 6px;vertical-align:2px">LIKE A TRADER</span></b><span id="crWhen" class="dim" style="font-size:12px"></span></div>
+    <div class="tg"><button id="crBTC" type="button">BTC</button><button id="crXRP" type="button">XRP</button><button id="cr1" type="button">1-min</button><button id="cr5" type="button">5-min</button></div>
+    <div id="crBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:26px;font-weight:700;color:var(--none)">loading chart…</div>
+    <svg id="crSvg" width="100%" viewBox="0 0 340 300" role="img" aria-label="Candlestick chart with trader lines"></svg>
+    <div class="lg"><span><i style="background:#facc15"></i>EMA 9</span><span><i style="background:#60a5fa"></i>EMA 21</span><span><i style="background:#c084fc"></i>VWAP</span><span><i style="background:rgba(148,163,184,.5)"></i>Bollinger</span><span><i style="background:#4ade80"></i>support</span><span><i style="background:#f87171"></i>resistance</span><span><i style="background:#e2e8f0"></i>trend</span></div>
+    <div id="crRead" style="font-size:14px;line-height:1.45"></div>
+    <div id="crDo" style="font-size:15px;font-weight:700;padding:10px;border-radius:12px;background:rgba(148,163,184,.08)"></div>
+    <div class="note">Reads the chart the way a trader does: trend, moving averages, VWAP, RSI, Bollinger bands, support/resistance and highs/lows. Not tested yet: the relay records these same indicators so the Learned model can find out if they really help.</div>
+  </div>
+
 
   <div class="extra">
   <div class="xhead">Extra info · not tested, doesn't change the bot's %</div>
   <div class="card" style="display:flex;flex-direction:column;gap:9px">
-    <div style="font-size:14px;font-weight:600;color:var(--dim)">Buy vs sell pressure</div>
+    <div id="bsHost" style="font-size:14px;font-weight:600;color:var(--dim)">Buy vs sell pressure</div>
     <div class="row" style="font-size:13px"><span class="u" id="buyP">Buys –</span><span class="dim">trades, last 2 min</span><span class="d" id="sellP">Sells –</span></div>
     <div class="bar"><div id="buyBar" style="width:50%;background:var(--up)"></div><div id="sellBar" style="width:50%;background:var(--down)"></div></div>
     <div class="row" style="font-size:13px"><span class="u" id="bidP">Bids –</span><span class="dim">order book, near price</span><span class="d" id="askP">Asks –</span></div>
@@ -192,15 +234,15 @@ h1{letter-spacing:.3px}
   </div>
 
   <div class="grid">
-    <div class="card" style="padding:12px"><div class="k" id="flipK">To flip</div><div class="v" id="flipV">–</div><div class="s" id="flipS">&nbsp;</div></div>
-    <div class="card" style="padding:12px"><div class="k">Momentum</div><div class="v" id="momV">–</div><div class="s" id="momS">&nbsp;</div></div>
-    <div class="card" style="padding:12px"><div class="k">How jumpy</div><div class="v" id="jumpV">–</div><div class="s" id="jumpS">&nbsp;</div></div>
-    <div class="card" style="padding:12px"><div class="k">Trading activity</div><div class="v" id="actV">–</div><div class="s" id="actS">&nbsp;</div></div>
+    <div class="card" style="padding:12px;position:relative"><div class="k" id="flipK">To flip</div><div class="v" id="flipV">–</div><div class="s" id="flipS">&nbsp;</div></div>
+    <div class="card" style="padding:12px;position:relative"><div class="k">Momentum</div><div class="v" id="momV">–</div><div class="s" id="momS">&nbsp;</div></div>
+    <div class="card" style="padding:12px;position:relative"><div class="k">How jumpy</div><div class="v" id="jumpV">–</div><div class="s" id="jumpS">&nbsp;</div></div>
+    <div class="card" style="padding:12px;position:relative"><div class="k">Trading activity</div><div class="v" id="actV">–</div><div class="s" id="actS">&nbsp;</div></div>
   </div>
   </div>
 
   <div class="card" style="display:flex;flex-direction:column;gap:8px">
-    <div class="row"><b style="font-size:15px">Kalshi right now</b><span id="ktick" class="dim" style="font-size:12px"></span></div>
+    <div class="row"><b id="kHost" style="font-size:15px">Kalshi right now</b><span id="ktick" class="dim" style="font-size:12px"></span></div>
     <div class="row" style="font-size:15px"><span class="dim">Target price</span><b id="ktarget">–</b></div>
     <div class="row" style="font-size:15px"><span class="dim">Up costs / Down costs</span><b id="kprice">–</b></div>
     <div class="row" style="font-size:15px"><span class="dim">Bot's fair price for Up</span><b id="fair" style="font-size:20px">–</b></div>
@@ -210,6 +252,11 @@ h1{letter-spacing:.3px}
       <input id="mkt" type="number" inputmode="decimal" min="1" max="99" placeholder="e.g. 65">
       <div id="edge" class="dim" style="font-size:14px;margin-top:6px">Type Polymarket's price to compare.</div>
     </div>
+  </div>
+
+  <div class="card" id="proof">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Proof: what's running</b><span class="dim" style="font-size:12px">live numbers</span></div>
+    <div id="proofList" style="font-size:13px;margin-top:6px"></div>
   </div>
 
   <div class="card">
@@ -598,32 +645,62 @@ function drawChart(ws, open, color, price, ti) {
   pts.sort((a, b) => a[0] - b[0]);
 
   let lo = Math.min(open, ...pts.map(p => p[1])), hi = Math.max(open, ...pts.map(p => p[1]));
-  const pad = Math.max((hi - lo) * 0.15, open * 0.0004); lo -= pad; hi += pad;
-  const step = niceStep(hi - lo);
-  const X0 = 52, X1 = 334, Y0 = 10, Y1 = 162;
-  const x = t => X0 + (X1 - X0) * Math.min(1, (t - ws) / Math.max(now - ws, MIN));
+  const wHi = Math.max(...pts.map(p => p[1])), wLo = Math.min(...pts.map(p => p[1]));
+  const pad = Math.max((hi - lo) * 0.18, open * 0.0004); lo -= pad; hi += pad;
+  const step = niceStep(hi - lo) / 2;
+  const X0 = 50, X1 = 286, Y0 = 34, Y1 = 178, END = ws + WIN;
+  const x = t => X0 + (X1 - X0) * Math.min(1, Math.max(0, (t - ws) / WIN));
   const y = p => Y1 - (Y1 - Y0) * (p - lo) / (hi - lo);
-
+  const yo = y(open), last = pts[pts.length - 1], up = last[1] >= open;
   let s = "";
+  // green zone above the target, red zone below
+  s += `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Math.max(0, yo - Y0).toFixed(1)}" fill="rgba(34,197,94,.07)"/>`;
+  s += `<rect x="${X0}" y="${yo.toFixed(1)}" width="${X1 - X0}" height="${Math.max(0, Y1 - yo).toFixed(1)}" fill="rgba(239,68,68,.07)"/>`;
+  s += `<text x="${X1 - 4}" y="${Y0 + 12}" text-anchor="end" fill="rgba(74,222,128,.75)" font-size="10" font-weight="700">UP WINS ▲</text>`;
+  s += `<text x="${X1 - 4}" y="${Y1 - 5}" text-anchor="end" fill="rgba(248,113,113,.75)" font-size="10" font-weight="700">DOWN WINS ▼</text>`;
+  // last minute: Kalshi averages these 60 seconds
+  s += `<rect x="${x(END - MIN).toFixed(1)}" y="${Y0}" width="${(x(END) - x(END - MIN)).toFixed(1)}" height="${Y1 - Y0}" fill="rgba(234,179,8,.10)"/>`;
+  s += `<text x="${((x(END - MIN) + x(END)) / 2).toFixed(1)}" y="${Y0 - 4}" text-anchor="middle" fill="#eab308" font-size="8">final avg</text>`;
+  // price grid
   for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) {
-    const yy = y(g).toFixed(1);
-    if (Math.abs(y(g) - y(open)) < 14) { s += `<line x1="${X0}" y1="${yy}" x2="340" y2="${yy}" stroke="#26303a"/>`; continue; }
-    s += `<line x1="${X0}" y1="${yy}" x2="340" y2="${yy}" stroke="#26303a"/>` +
-         `<text x="0" y="${(+yy + 4).toFixed(1)}" fill="#9fb0c0" font-size="11">${num(g)}</text>`;
+    const yy = y(g);
+    s += `<line x1="${X0}" y1="${yy.toFixed(1)}" x2="${X1}" y2="${yy.toFixed(1)}" stroke="#26303a" stroke-width=".8"/>`;
+    if (Math.abs(yy - yo) >= 12) s += `<text x="${X0 - 4}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="#8a9bab" font-size="10">${num(g)}</text>`;
   }
-  const yo = y(open).toFixed(1);
-  s += `<line x1="${X0}" y1="${yo}" x2="340" y2="${yo}" stroke="#c4ccd4" stroke-width="1.5" stroke-dasharray="5 5"/>` +
-       `<rect x="0" y="${(+yo - 9).toFixed(1)}" width="48" height="17" rx="4" fill="#0f1419"/>` +
-       `<text x="2" y="${(+yo + 4).toFixed(1)}" fill="#f3f5f7" font-size="11" font-weight="700">${num(open)}</text>`;
+  // time grid every 3 minutes
+  for (let m = 0; m <= 15; m += 3) {
+    const xx = x(ws + m * MIN).toFixed(1);
+    s += `<line x1="${xx}" y1="${Y0}" x2="${xx}" y2="${Y1}" stroke="#1f2730" stroke-width=".8"/>`;
+    s += `<text x="${xx}" y="${Y1 + 14}" text-anchor="middle" fill="#8a9bab" font-size="10">${m === 0 ? fmtT(ws) : m === 15 ? "end" : ":" + String(new Date(ws + m * MIN).getMinutes()).padStart(2, "0")}</text>`;
+  }
+  // target line
+  s += `<line x1="${X0}" y1="${yo.toFixed(1)}" x2="${X1}" y2="${yo.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<rect x="0" y="${(yo - 9).toFixed(1)}" width="${X0 - 2}" height="17" rx="4" fill="#e2e8f0"/>`;
+  s += `<text x="${(X0 - 2) / 2}" y="${(yo + 4).toFixed(1)}" text-anchor="middle" fill="#0b0f14" font-size="10" font-weight="800">${num(open)}</text>`;
+  // line + glow area
   const line = pts.map(([t, p]) => `${x(t).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
-  s += `<polyline fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" points="${line}"/>`;
-  const last = pts[pts.length - 1];
-  s += `<circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="5" fill="${color}"/>`;
-  const mid = ws + (now - ws) / 2;
-  s += `<text x="${X0 - 8}" y="186" fill="#9fb0c0" font-size="11">${fmtT(ws)}</text>`;
-  if (now - ws > 4 * MIN) s += `<text x="${(x(mid) - 14).toFixed(0)}" y="186" fill="#9fb0c0" font-size="11">${fmtT(mid)}</text>`;
-  s += `<text x="312" y="186" fill="#9fb0c0" font-size="11">now</text>`;
-  s += `<text x="262" y="${(+yo + (+yo > 140 ? -6 : 15)).toFixed(1)}" fill="#9fb0c0" font-size="11">window open</text>`;
+  s += `<polygon points="${x(pts[0][0]).toFixed(1)},${yo.toFixed(1)} ${line} ${x(last[0]).toFixed(1)},${yo.toFixed(1)}" fill="${up ? "rgba(34,197,94,.18)" : "rgba(239,68,68,.18)"}"/>`;
+  s += `<polyline fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" points="${line}"/>`;
+  // window high / low marks
+  if (pts.length > 2) {
+    const cx = t => Math.min(X1 - 30, Math.max(X0 + 30, x(t)));
+    const tH = pts.find(p => p[1] === wHi)[0], tL = pts.find(p => p[1] === wLo)[0];
+    if (wHi > open) s += `<text x="${cx(tH).toFixed(1)}" y="${(y(wHi) - 5).toFixed(1)}" text-anchor="middle" fill="#4ade80" font-size="9">H ${num(wHi)}</text>`;
+    if (wLo < open) s += `<text x="${cx(tL).toFixed(1)}" y="${(y(wLo) + 12).toFixed(1)}" text-anchor="middle" fill="#f87171" font-size="9">L ${num(wLo)}</text>`;
+  }
+  // now line + live price tag on the right
+  const xn = x(last[0]), yn = y(last[1]);
+  s += `<line x1="${xn.toFixed(1)}" y1="${Y0}" x2="${xn.toFixed(1)}" y2="${Y1}" stroke="${color}" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>`;
+  s += `<line x1="${xn.toFixed(1)}" y1="${yn.toFixed(1)}" x2="${X1}" y2="${yn.toFixed(1)}" stroke="${color}" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`;
+  s += `<circle cx="${xn.toFixed(1)}" cy="${yn.toFixed(1)}" r="7" fill="${color}" opacity=".25"/><circle cx="${xn.toFixed(1)}" cy="${yn.toFixed(1)}" r="4" fill="${color}"/>`;
+  const ty = Math.min(Y1 - 9, Math.max(Y0 + 9, yn));
+  s += `<rect x="${X1 + 2}" y="${(ty - 10).toFixed(1)}" width="${338 - X1}" height="20" rx="4" fill="${color}"/>`;
+  s += `<text x="${(X1 + 340) / 2 + 1}" y="${(ty + 4).toFixed(1)}" text-anchor="middle" fill="#0b0f14" font-size="10" font-weight="800">${num(last[1])}</text>`;
+  // one-word verdict on top
+  const d = last[1] - open, need = Math.abs(d);
+  s += `<rect x="0" y="0" width="340" height="22" rx="6" fill="${up ? "rgba(34,197,94,.16)" : "rgba(239,68,68,.16)"}"/>`;
+  s += `<text x="8" y="15" fill="${up ? "#4ade80" : "#f87171"}" font-size="12" font-weight="800">${up ? "▲ ABOVE target → UP is winning" : "▼ BELOW target → DOWN is winning"}</text>`;
+  s += `<text x="332" y="15" text-anchor="end" fill="#cbd5e1" font-size="11">${up ? "−" : "+"}$${num(need)} to flip</text>`;
   $("chart").innerHTML = s;
 }
 
@@ -746,7 +823,8 @@ function learnedPick(w) {   // paper pick from the learned % on a window it hadn
   return null;
 }
 function paperTable() {
-  if (server && server.windows) { const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q; }
+  if (server && server.windows) { const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q;
+    const LE = learnedEarly(); for (const w of Object.values(server.windows)) delete w.__qe; for (const r of LE.oos) r.w.__qe = r.q; }
   if (!server || !server.windows) return "";
   const done = Object.values(server.windows).filter(w => w.res);
   const V = [
@@ -755,6 +833,7 @@ function paperTable() {
     ["Early call (min 2)", w => w.e2 && w.e2.pick],
     ["Stack (min 1–7)", w => w.st && w.st.pick],
     ["Learned (unseen, zone)", w => learnedPick(w)],
+    ["Learned early (unseen, zone)", w => learnedEarlyPick(w)],
   ];
   const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
   const rows = V.map(([name, f]) => {
@@ -769,6 +848,7 @@ function paperTable() {
     <table style="font-size:13px;margin-top:6px"><thead><tr><th>Version</th><th>Won</th><th>Hold</th><th>Cash 90¢</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="note" style="margin-top:6px">$1 shares, after Kalshi's fees. "Hold" keeps the share to the end; "Cash 90¢" sells it if the price reached 90¢ first (checked once a minute). His filters: no shares under 50¢, nothing over 80% sure, and skip big gaps when the bot isn't confident.</p></details>`;
 }
+let stopLvl = "ok";
 function drawStopRule() {
   const el = $("stopRule");
   if (!server || !server.windows) { el.style.display = "none"; return; }
@@ -776,6 +856,7 @@ function drawStopRule() {
   const n = picks.length, tot = picks.reduce((a, b) => a + b, 0), last = picks.slice(-20).reduce((a, b) => a + b, 0);
   const $$ = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
   let bg, bd, txt;
+  stopLvl = n >= 30 && tot < 0 ? "red" : n >= 20 && last <= -300 ? "yellow" : "ok";
   if (n >= 30 && tot < 0) { bg = "rgba(239,68,68,.15)"; bd = "#ef4444"; txt = `<b style="color:var(--downt)">STOP:</b> the 24/7 paper test is losing after fees (${n} picks, ${$$(tot)}). Don't bet real money on these picks.`; }
   else if (n >= 20 && last <= -300) { bg = "rgba(234,179,8,.12)"; bd = "#eab308"; txt = `<b style="color:#fbbf24">Cold streak:</b> last 20 picks ${$$(last)}. Pause and let more data come in.`; }
   else if (n < 30) { bg = "rgba(148,163,184,.08)"; bd = "#334155"; txt = `<b>Stop rule:</b> needs 30 finished picks before it can judge (${n} so far, ${$$(tot)}).`; }
@@ -911,9 +992,15 @@ const FEATS = [
   ["Bitcoin's 1-min move", w => w.xb1 != null ? w.xb1 : NaN],
   ["Bitcoin's 3-min move", w => w.xb3 != null ? w.xb3 : NaN],
   ["Bitcoin's window move", w => w.xbz != null ? Math.max(-4, Math.min(4, w.xbz)) : NaN],
+  ["RSI (chart)", w => w.rsi != null ? w.rsi : NaN],
+  ["Bollinger position (chart)", w => w.bbz != null ? w.bbz : NaN],
+  ["distance from VWAP (chart)", w => w.vw != null ? w.vw : NaN],
+  ["EMA 9/21 cross (chart)", w => w.emaX != null ? w.emaX : NaN],
+  ["5-min trend (chart)", w => w.r5 != null ? w.r5 : NaN],
+  ["15-min trend (chart)", w => w.r15 != null ? w.r15 : NaN],
 ];
 function lrFit(rows, w0, iters = 140) {   // rows: [{x: raw features, y: 0/1}] -> model with scaling + weights
-  const d = FEATS.length, n = rows.length, mu = Array(d).fill(0), sd = Array(d).fill(1), cnt = Array(d).fill(0);
+  const d = rows.length ? rows[0].x.length : FEATS.length, n = rows.length, mu = Array(d).fill(0), sd = Array(d).fill(1), cnt = Array(d).fill(0);
   for (const r of rows) r.x.forEach((v, j) => { if (!isNaN(v)) { mu[j] += v; cnt[j]++; } });
   for (let j = 0; j < d; j++) mu[j] = cnt[j] ? mu[j] / cnt[j] : 0;
   const s2 = Array(d).fill(0);
@@ -940,6 +1027,41 @@ function lrPredict(m, x) {
 }
 var lrnCache = {key: "", model: null, oos: [], nTrain: 0};
 window.lrnWeights = () => { const L = learned(); return L.model ? FEATS.map(([n], j) => n + "=" + (L.model.use[j] ? L.model.w[j + 1].toFixed(2) : "off")).join(", ") : "none"; };
+const FEATS_E = [["early formula", e => e.pE != null ? lg(e.pE) : NaN], ...FEATS];
+var lrnECache = {key: "", model: null, oos: [], nTrain: 0};
+function learnedEarly() {   // same idea, but only uses what was known at minute 2
+  if (!server || !server.windows) return lrnECache;
+  const rows = Object.entries(server.windows).filter(([, w]) => w.res && w.e2 && w.e2.p != null).sort((a, b) => a[0] - b[0])
+    .map(([k, w]) => ({k: +k, w, e: w.e2, x: FEATS_E.map(([, f]) => f(w.e2)), y: w.res === "UP" ? 1 : 0}));
+  const key = coin + ":" + rows.length + ":" + (rows.length ? rows[rows.length - 1].k : 0);
+  if (key === lrnECache.key) return lrnECache;
+  const WARM = 60, STEP = rows.length > 400 ? 40 : 20, oos = [];
+  let m = null;
+  for (let i = WARM; i < rows.length; i++) {
+    if (!m || (i - WARM) % STEP === 0) m = lrFit(rows.slice(0, i), m && m.w);
+    oos.push({k: rows[i].k, w: rows[i].w, e: rows[i].e, q: lrPredict(m, rows[i].x)});
+  }
+  const model = rows.length >= 30 ? lrFit(rows, m && m.w, 300) : null;
+  // grade on unseen windows: learned early vs the early formula
+  const g = f => { const cs = oos.filter(r => f(r) > CONF || f(r) < 1 - CONF), rt = cs.filter(r => (f(r) > 0.5 ? "UP" : "DOWN") === r.w.res).length;
+    const miss = oos.length ? oos.reduce((t, r) => t + (f(r) - r.y0) ** 2, 0) / oos.length : 1; return {cs: cs.length, rt, miss}; };
+  oos.forEach(r => r.y0 = r.w.res === "UP" ? 1 : 0);
+  const A = g(r => r.q), B = g(r => r.e.pE != null ? r.e.pE : 0.5);
+  const proven = oos.length >= 60 && A.miss < B.miss - 0.002 && (A.cs ? A.rt / A.cs : 0) >= (B.cs ? B.rt / B.cs : 0);
+  lrnECache = {key, model, oos, nTrain: rows.length, A, B, proven};
+  return lrnECache;
+}
+function learnedEarlyPick(w) {   // paper pick from the learned early % on unseen windows, with his zone rules
+  const e = w.e2; if (!e || w.__qe == null || !e.bid || !e.ask || e.ask - e.bid > 3) return null;
+  const k = {bid: e.bid, ask: e.ask}, fair = Math.round(w.__qe * 100), ed = edges(fair, k);
+  if (ed.up >= 2 && ed.up >= ed.down && inZone("UP", fair, k).ok) return {side: "UP", cost: e.ask, fee: kfee(e.ask)};
+  if (ed.down >= 2 && ed.down > ed.up && inZone("DOWN", fair, k).ok) return {side: "DOWN", cost: 100 - e.bid, fee: kfee(100 - e.bid)};
+  return null;
+}
+let lrnGrade = null, ringLearned = false;
+function ringUpgrade() {   // the ring switches to the learned model only after it clearly wins on 200+ unseen windows
+  const G = lrnGrade; return !!(G && G.n >= 200 && G.a.miss < G.b.miss - 0.003 && G.a.rt / Math.max(1, G.a.cs) >= G.b.rt / Math.max(1, G.b.cs));
+}
 function learned() {   // trains when new finished windows arrive; walk-forward grades on unseen windows
   if (!server || !server.windows) return lrnCache;
   const rows = Object.entries(server.windows).filter(([, w]) => w.res && w.p != null).sort((a, b) => a[0] - b[0])
@@ -956,6 +1078,7 @@ function learned() {   // trains when new finished windows arrive; walk-forward 
   lrnCache = {key, model, oos, nTrain: rows.length};
   return lrnCache;
 }
+let lrnNow = null;
 function drawLearned(ws) {
   const L = learned(), cur = server && server.windows ? server.windows[ws] : null;
   const el = (Date.now() - ws) / MIN;
@@ -968,6 +1091,7 @@ function drawLearned(ws) {
   $("lrnWhen").textContent = `trained on ${L.nTrain}`;
   if (cur && cur.p != null) {
     const q = lrPredict(L.model, FEATS.map(([, f]) => f(cur))), c = callFor(q);
+    lrnNow = {ws, c, q};
     $("lrnBig").textContent = c === "NO CALL" ? `No call · ${Math.round(q * 100)}% Up` : `${c} · ${Math.round((c === "UP" ? q : 1 - q) * 100)}%`;
     $("lrnBig").style.color = c === "UP" ? "var(--upt)" : c === "DOWN" ? "var(--downt)" : "var(--none)";
   } else { $("lrnBig").textContent = el < 6 ? "Calls at minute 5" : "No minute-5 data"; $("lrnBig").style.color = "var(--none)"; }
@@ -978,6 +1102,7 @@ function drawLearned(ws) {
     const grade = f => { const cs = o.filter(r => f(r) > CONF || f(r) < 1 - CONF), rt = cs.filter(r => (f(r) > 0.5 ? "UP" : "DOWN") === r.w.res).length;
       const miss = o.reduce((t, r) => t + (f(r) - (r.w.res === "UP" ? 1 : 0)) ** 2, 0) / o.length; return {cs: cs.length, rt, miss}; };
     const a = grade(r => r.q), b = grade(r => r.w.p), better = a.miss < b.miss;
+    lrnGrade = {a, b, n: o.length};
     $("lrnScore").innerHTML = `On ${o.length} unseen windows · learned: ${a.rt}/${a.cs} right, miss ${a.miss.toFixed(3)} · main: ${b.rt}/${b.cs}, miss ${b.miss.toFixed(3)} → <b class="${better ? "u" : "d"}">${better ? "learned is ahead" : "main is ahead"}</b>`;
   }
   const top = FEATS.map(([n], j) => [n, L.model.use[j] ? L.model.w[j + 1] : 0]).filter(r => Math.abs(r[1]) > 0.03).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
@@ -1144,13 +1269,16 @@ function update() {
     $("chance").textContent = price ? "waiting for this window's open" : "loading prices";
     return;
   }
-  const p = Math.min(0.99, Math.max(0.01, probUp(ws, now, open, px)));
+  let p = Math.min(0.99, Math.max(0.01, probUp(ws, now, open, px)));
+  ringLearned = false;
+  if (ringUpgrade() && lrnNow && lrnNow.ws === ws) { p = lrnNow.q; ringLearned = true; }
   const call = callFor(p);
   const color = call === "UP" ? "#22c55e" : call === "DOWN" ? "#ef4444" : "#8a96a3";
 
   $("big").textContent = call === "NO CALL" ? "EVEN" : call; $("big").style.color = color;
   document.body.dataset.call = call;
   $("big").style.fontSize = call === "UP" ? "72px" : call === "DOWN" ? "54px" : "52px";
+  $("calib").textContent = ringLearned ? "using the Learned model (proven better)" : calibLine(call === "DOWN" ? 1 - p : p, call);
   $("chance").textContent = call === "UP" ? `${Math.round(p * 100)}% chance` : call === "DOWN" ? `${Math.round((1 - p) * 100)}% chance` : `${Math.round(p * 100)}% Up · too close`;
   $("arc").setAttribute("stroke", color);
   $("price").textContent = money(px);
@@ -1188,6 +1316,10 @@ function update() {
   drawMeters(ws, now, open, px, k, p);
   drawLearned(ws);
   const nf = newsNow(ws);
+  drawGreen(ws, now, call, p, fair, k, nf);
+  crPx = px; crCall = call; drawProof();
+  if (crData[(crCoin || coin) + crTf]) drawCR();
+  drawSignals(ws, now, call, px, open, k);
   $("news").textContent = nf === 1 ? "⚠ US data-release time · prices can jump" : nf === 2 ? "⚠ Fed time on announcement days · prices can jump" : "";
 
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
@@ -1209,6 +1341,308 @@ function zoneMsg(side, edge, fair, k) {
   return z.ok ? `<span class="${c}">${side === "UP" ? "Up" : "Down"} looks ${edge.toFixed(1)}¢ cheap after the fee · ✓ ${z.why}</span>`
     : `<span class="dim" style="font-weight:400">${side === "UP" ? "Up" : "Down"} looks ${edge.toFixed(1)}¢ cheap, but skip: ${z.why}.</span>`;
 }
+function greenBacktest() {   // same 5 checks on the relay's 24/7 windows (learned graded only on unseen windows)
+  if (!server || !server.windows) return null;
+  const L = learned(), qOf = {};
+  for (const r of L.oos) qOf[r.k] = r.q;
+  const ps = [];
+  for (const [key, w] of Object.entries(server.windows)) {
+    if (!w.res || !w.pick || w.p == null || qOf[key] == null) continue;
+    const side = w.pick.side;
+    if (callFor(w.p) !== side || callFor(qOf[key]) !== side) continue;
+    if ((w.nf != null ? w.nf : newsNow(+key)) !== 0) continue;
+    ps.push([w.pick, w.res, w.ret60 != null ? (w.ret60 > 0 ? "UP" : "DOWN") === side : null]);
+  }
+  return ps;
+}
+function calibLine(sp, call) {   // how often the ring was right at about this % in the 24/7 test
+  if (call !== "UP" && call !== "DOWN" || !server || !server.windows) return "";
+  const lo = Math.max(0.6, sp - 0.05), hi = Math.min(1, sp + 0.05);
+  const W = Object.values(server.windows).filter(w => w.res && w.p != null && Math.max(w.p, 1 - w.p) >= lo && Math.max(w.p, 1 - w.p) < hi);
+  if (W.length < 8) return `few past calls near ${Math.round(sp * 100)}% yet`;
+  const right = W.filter(w => (w.p >= 0.5 ? "UP" : "DOWN") === w.res).length;
+  return `really right ${Math.round(100 * right / W.length)}% at this level (${right}/${W.length})`;
+}
+function drawGreen(ws, now, call, p, fair, k, nf) {
+  const el = (now - ws) / MIN, h = hist[ws] = hist[ws] || {};
+  const side = call === "UP" || call === "DOWN" ? call : null, S = side === "UP" ? "Up" : "Down";
+  const L = lrnNow && lrnNow.ws === ws ? lrnNow : null;
+  let kOk = false, kTxt = "Kalshi prices not loaded";
+  if (k && k.bid && k.ask) {
+    const e = edges(fair, k), spread = k.ask - k.bid;
+    if (spread > 3) kTxt = `Kalshi spread too wide (${spread}¢)`;
+    else if (!side) kTxt = "Kalshi: nothing to check without a call";
+    else {
+      const ed = side === "UP" ? e.up : e.down, z = inZone(side, fair, k), cost = side === "UP" ? k.ask : 100 - k.bid;
+      if (ed < 2) kTxt = `Kalshi: ${S} only ${ed.toFixed(1)}¢ cheap (needs 2¢)`;
+      else if (!z.ok) kTxt = `Kalshi: ${z.why}`;
+      else { kOk = true; kTxt = `Kalshi: ${S} ${cost}¢, ${ed.toFixed(1)}¢ cheap, in your zone`; }
+    }
+  }
+  const checks = [
+    [!!side, side ? `Ring says ${side} (${Math.round((side === "UP" ? p : 1 - p) * 100)}%)` : "Ring says EVEN"],
+    [!!(L && side && L.c === side), !L ? (el < 5 ? "Learned model: waits for minute 5" : "Learned model: no minute-5 data yet") : L.c === "NO CALL" ? "Learned model: no call" : `Learned model says ${L.c}${side && L.c !== side ? " (disagrees)" : ""}`],
+    [kOk, kTxt],
+    [nf === 0, nf === 0 ? "No news time" : "News time: prices can jump"],
+    [stopLvl === "ok", stopLvl === "ok" ? "Stop rule not red or yellow" : `Stop rule is ${stopLvl}`],
+  ];
+  const nPass = checks.filter(c => c[0]).length, all = nPass === 5, open = el >= 5 && el < 10;
+  const a60 = closeAgo(60), pxNow = k && k.px ? k.px : null, tr = a60 && h.last ? (h.last > a60 ? "UP" : "DOWN") : null;
+  const trOk = side && tr === side;
+  if (all && open && !h.gl) { h.gl = {side, cost: side === "UP" ? k.ask : 100 - k.bid, fee: kfee(side === "UP" ? k.ask : 100 - k.bid), t: now}; save(); }
+  $("glList").innerHTML = checks.map(([ok, t]) => `<div>${ok ? "✅" : "❌"} ${t}</div>`).join("") +
+    `<div class="dim">${!side || !tr ? "➖" : trOk ? "➕" : "⚠️"} Bonus: 1-hour trend ${tr ? (tr === "UP" ? "up" : "down") : "–"}${side && tr ? (trOk ? " (agrees)" : " (against)") : ""} · not required yet</div>`;
+  if (h.gl && h.gl.tr == null && tr) { h.gl.tr = trOk ? 1 : 0; save(); }
+  const big = $("glBig"), card = $("gl");
+  if (h.gl) {
+    const g = h.gl, col = g.side === "UP" ? "var(--upt)" : "var(--downt)";
+    big.innerHTML = `🟢 GREEN LIGHT · ${g.side} at ${g.cost}¢`; big.style.color = col;
+    $("glWhen").textContent = `logged ${new Date(g.t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}`;
+    card.style.borderColor = "#22c55e"; card.style.boxShadow = "0 0 24px rgba(34,197,94,.45)";
+  } else {
+    big.textContent = el < 5 ? `Checks at minute 5 · ${nPass}/5 now` : open ? `Not yet · ${nPass}/5 pass` : "No green light this window";
+    big.style.color = "var(--none)";
+    $("glWhen").textContent = el < 5 ? `in ${Math.ceil(5 - el)} min` : open ? `open until min 10` : "closed";
+    card.style.borderColor = ""; card.style.boxShadow = "";
+  }
+  // scorecards
+  const $$ = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
+  const line = (name, ps) => {
+    if (!ps || !ps.length) return `<div><b>${name}:</b> <span class="dim">none finished yet</span></div>`;
+    const won = ps.filter(([g, r]) => g.side === r).length, tot = ps.reduce((t, [g, r]) => t + pnlOf(g, r, false), 0);
+    return `<div><b>${name}:</b> ${won}/${ps.length} right (${Math.round(100 * won / ps.length)}%) · <span class="${tot >= 0 ? "u" : "d"}">${$$(tot)}</span></div>`;
+  };
+  const mine = Object.entries(hist).filter(([, x]) => x.gl && x.res).map(([, x]) => [x.gl, x.res]);
+  const bt = greenBacktest();
+  $("glScore").innerHTML = line("Your phone's green lights", mine) + line("Same checks on the 24/7 test", bt) +
+    line("24/7 test + 1-hour trend agrees", bt && bt.filter(x => x[2] === true)) +
+    `<div class="dim" style="margin-top:4px">$1 shares held to the end, after fees. Needs 50+ before trusting it.</div>`;
+}
+// ---------------------------------------------------------------- chart read (like a trader)
+let crCoin = null, crTf = 1, crData = {}, chartRead = null, crPx = null, crCall = null;
+async function loadCR(force) {
+  const c = crCoin || coin, key = c + crTf, d0 = crData[key];
+  if (!force && d0 && Date.now() - d0.t < 25000) return;
+  try {
+    const d = await getJSON(`https://api.exchange.coinbase.com/products/${COINS[c].cb}/candles?granularity=${crTf * 60}`);
+    crData[key] = {t: Date.now(), bars: d.map(([t, l, h, o, c2, v]) => ({t: t * 1000, o, h, l, c: c2, v})).sort((a, b) => a.t - b.t)};
+  } catch (e) {}
+}
+function emaArr(xs, n) { const a = 2 / (n + 1), out = []; let e = xs[0]; for (const x of xs) { e = a * x + (1 - a) * e; out.push(e); } return out; }
+function rsiArr(xs, n = 14) {
+  const out = Array(xs.length).fill(50); let g = 0, l = 0;
+  for (let i = 1; i < xs.length; i++) {
+    const d = xs[i] - xs[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+    if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; }
+    if (i >= n) out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  }
+  return out;
+}
+function analyzeCR(all, livePrice) {
+  const bars = all.map(b => ({...b}));
+  if (livePrice && bars.length) { const L = bars[bars.length - 1]; L.c = livePrice; L.h = Math.max(L.h, livePrice); L.l = Math.min(L.l, livePrice); }
+  const cl = bars.map(b => b.c), N = 60, S = Math.max(0, bars.length - N), V = bars.slice(S);
+  const e9 = emaArr(cl, 9), e21 = emaArr(cl, 21), rsi = rsiArr(cl);
+  const bb = cl.map((_, i) => { if (i < 19) return null; const w = cl.slice(i - 19, i + 1), m = w.reduce((a, b) => a + b, 0) / 20, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / 20); return {m, u: m + 2 * sd, l: m - 2 * sd}; });
+  let pv = 0, vv = 0; const vw = [];
+  for (let i = 0; i < bars.length; i++) { if (i === S) { pv = 0; vv = 0; } const b = bars[i], tp = (b.h + b.l + b.c) / 3; pv += tp * b.v; vv += b.v; vw.push(vv > 0 ? pv / vv : b.c); }
+  // swing highs / lows (pivots) in the shown bars
+  const piv = [];
+  for (let i = S + 2; i < bars.length - 2; i++) {
+    const b = bars[i], nb = [bars[i - 2], bars[i - 1], bars[i + 1], bars[i + 2]];
+    if (nb.every(x => b.h >= x.h)) piv.push({i, p: b.h, hi: true});
+    if (nb.every(x => b.l <= x.l)) piv.push({i, p: b.l, hi: false});
+  }
+  const px = cl[cl.length - 1], last = bars.length - 1;
+  const res = piv.filter(x => x.hi && x.p > px).sort((a, b) => a.p - b.p)[0] || null;
+  const sup = piv.filter(x => !x.hi && x.p < px).sort((a, b) => b.p - a.p)[0] || null;
+  const highs = piv.filter(x => x.hi), lows = piv.filter(x => !x.hi);
+  // regression trend on last 30 bars
+  const M = Math.min(30, V.length), ys = cl.slice(-M), xm = (M - 1) / 2, ym = ys.reduce((a, b) => a + b, 0) / M;
+  let sxy = 0, sxx = 0; ys.forEach((y, i) => { sxy += (i - xm) * (y - ym); sxx += (i - xm) ** 2; });
+  const slope = sxx ? sxy / sxx : 0, rets = cl.slice(-61).map((c, i, a) => i ? Math.log(c / a[i - 1]) : 0).slice(1);
+  const sdR = Math.sqrt(rets.reduce((a, b) => a + b * b, 0) / Math.max(1, rets.length)) || 1e-6;
+  const trendZ = (slope * M / px) / (sdR * Math.sqrt(M));
+  // the read: each item votes UP / DOWN / none
+  const R = [], v = (d, t) => R.push([d, t]), f = x => num(x);
+  v(e9[last] > e21[last] ? "UP" : "DOWN", e9[last] > e21[last] ? `Fast EMA is above slow EMA → short-term trend up` : `Fast EMA is below slow EMA → short-term trend down`);
+  v(px > vw[last] ? "UP" : "DOWN", px > vw[last] ? `Price above VWAP (${f(vw[last])}) → buyers in control of this chart` : `Price below VWAP (${f(vw[last])}) → sellers in control of this chart`);
+  const r = rsi[last];
+  v(r > 55 ? "UP" : r < 45 ? "DOWN" : null, `RSI ${r.toFixed(0)}` + (r > 70 ? " → overbought, strong but could pull back" : r < 30 ? " → oversold, weak but could bounce" : r > 55 ? " → momentum up" : r < 45 ? " → momentum down" : " → neutral"));
+  v(trendZ > 0.5 ? "UP" : trendZ < -0.5 ? "DOWN" : null, trendZ > 0.5 ? "Trend line slopes up" : trendZ < -0.5 ? "Trend line slopes down" : "Trend line is flat → sideways");
+  const hh = highs.length >= 2 && highs[highs.length - 1].p > highs[highs.length - 2].p, hl = lows.length >= 2 && lows[lows.length - 1].p > lows[lows.length - 2].p;
+  const lh = highs.length >= 2 && !hh, ll = lows.length >= 2 && !hl;
+  v(hh && hl ? "UP" : lh && ll ? "DOWN" : null, hh && hl ? "Higher highs and higher lows → uptrend structure" : lh && ll ? "Lower highs and lower lows → downtrend structure" : "Highs and lows are mixed → no clear structure");
+  const B = bb[last];
+  let brk = null, brkT = "Inside its range";
+  const prevRes = piv.filter(x => x.hi && x.i < last - 1 && x.i >= last - 25).sort((a, b) => b.i - a.i)[0], prevSup = piv.filter(x => !x.hi && x.i < last - 1 && x.i >= last - 25).sort((a, b) => b.i - a.i)[0];
+  if (prevRes && px > prevRes.p && cl[last - 3] <= prevRes.p) { brk = "UP"; brkT = `Just broke above resistance ${f(prevRes.p)} → breakout`; }
+  else if (prevSup && px < prevSup.p && cl[last - 3] >= prevSup.p) { brk = "DOWN"; brkT = `Just broke below support ${f(prevSup.p)} → breakdown`; }
+  else if (res && (res.p - px) / px < 0.0008) brkT = `Right under resistance ${f(res.p)} → may stall here`;
+  else if (sup && (px - sup.p) / px < 0.0008) brkT = `Sitting on support ${f(sup.p)} → may bounce here`;
+  v(brk, brkT);
+  const stretch = B ? (px > B.u ? "Price is above the top Bollinger band → stretched, snap-backs are common" : px < B.l ? "Price is below the bottom Bollinger band → stretched, snap-backs are common" : null) : null;
+  const ups = R.filter(x => x[0] === "UP").length, downs = R.filter(x => x[0] === "DOWN").length;
+  const dir = ups >= downs + 2 ? "UP" : downs >= ups + 2 ? "DOWN" : null;
+  return {bars, S, e9, e21, vw, bb, rsi, res, sup, slope, M, R, stretch, ups, downs, dir, px};
+}
+function drawCR() {
+  const c = crCoin || coin, D = crData[c + crTf];
+  $("crBTC").classList.toggle("on", c === "BTC"); $("crXRP").classList.toggle("on", c === "XRP");
+  $("cr1").classList.toggle("on", crTf === 1); $("cr5").classList.toggle("on", crTf === 5);
+  if (!D || D.bars.length < 40) { $("crBig").textContent = "loading chart…"; return; }
+  const live = c === coin && crPx ? crPx : null, A = analyzeCR(D.bars, live);
+  const fmt = x => x.toLocaleString(undefined, {minimumFractionDigits: COINS[c].dp === 2 ? 0 : COINS[c].dp, maximumFractionDigits: COINS[c].dp === 2 ? 0 : COINS[c].dp});
+  const V = A.bars.slice(A.S), n = V.length, X0 = 4, X1 = 286, Y0 = 8, Y1 = 190, R0 = 228, R1 = 292;
+  const xs = i => X0 + (X1 - X0) * (i + 0.5) / n, bw = Math.max(1.5, (X1 - X0) / n * 0.62);
+  let lo = Math.min(...V.map(b => b.l)), hi = Math.max(...V.map(b => b.h));
+  for (let i = A.S; i < A.bars.length; i++) { const b = A.bb[i]; if (b) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.u); } }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const y = p => Y1 - (Y1 - Y0) * (p - lo) / (hi - lo), ry = r => R1 - (R1 - R0) * r / 100;
+  let s = "";
+  const step = niceStep(hi - lo) / 2;
+  for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) s += `<line x1="${X0}" y1="${y(g).toFixed(1)}" x2="${X1}" y2="${y(g).toFixed(1)}" stroke="#1f2730" stroke-width=".7"/><text x="${X1 + 4}" y="${(y(g) + 3).toFixed(1)}" fill="#7d8e9e" font-size="9">${fmt(g)}</text>`;
+  // this 15-min window
+  if (crTf === 1 && c === coin) { const ws0 = Math.floor(Date.now() / WIN) * WIN, wi = V.findIndex(b => b.t >= ws0); if (wi >= 0) s += `<rect x="${(xs(wi) - bw).toFixed(1)}" y="${Y0}" width="${(X1 - xs(wi) + bw).toFixed(1)}" height="${Y1 - Y0}" fill="rgba(234,179,8,.06)"/><text x="${(xs(wi) - bw + 3).toFixed(1)}" y="${Y0 + 9}" fill="#eab308" font-size="8">this window</text>`; }
+  // Bollinger band
+  const bbU = [], bbL = [];
+  for (let i = 0; i < n; i++) { const b = A.bb[A.S + i]; if (b) { bbU.push(`${xs(i).toFixed(1)},${y(b.u).toFixed(1)}`); bbL.unshift(`${xs(i).toFixed(1)},${y(b.l).toFixed(1)}`); } }
+  if (bbU.length) s += `<polygon points="${bbU.join(" ")} ${bbL.join(" ")}" fill="rgba(148,163,184,.08)" stroke="rgba(148,163,184,.3)" stroke-width=".7"/>`;
+  // support / resistance
+  if (A.res) s += `<line x1="${X0}" y1="${y(A.res.p).toFixed(1)}" x2="${X1}" y2="${y(A.res.p).toFixed(1)}" stroke="#f87171" stroke-width="1.2" stroke-dasharray="6 3"/><text x="${X0 + 2}" y="${(y(A.res.p) - 3).toFixed(1)}" fill="#f87171" font-size="9" font-weight="700">resistance ${fmt(A.res.p)}</text>`;
+  if (A.sup) s += `<line x1="${X0}" y1="${y(A.sup.p).toFixed(1)}" x2="${X1}" y2="${y(A.sup.p).toFixed(1)}" stroke="#4ade80" stroke-width="1.2" stroke-dasharray="6 3"/><text x="${X0 + 2}" y="${(y(A.sup.p) + 10).toFixed(1)}" fill="#4ade80" font-size="9" font-weight="700">support ${fmt(A.sup.p)}</text>`;
+  // candles
+  V.forEach((b, i) => {
+    const col = b.c >= b.o ? "#22c55e" : "#ef4444", x = xs(i), yt = y(Math.max(b.o, b.c)), yb = y(Math.min(b.o, b.c));
+    s += `<line x1="${x.toFixed(1)}" y1="${y(b.h).toFixed(1)}" x2="${x.toFixed(1)}" y2="${y(b.l).toFixed(1)}" stroke="${col}" stroke-width=".9"/><rect x="${(x - bw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, yb - yt).toFixed(1)}" fill="${col}"/>`;
+  });
+  const line = (arr, col, dash) => `<polyline fill="none" stroke="${col}" stroke-width="1.4" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${arr.slice(A.S).map((p, i) => `${xs(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ")}"/>`;
+  s += line(A.e21, "#60a5fa") + line(A.e9, "#facc15") + line(A.vw, "#c084fc", "4 3");
+  // trend line over last M bars
+  const ym = A.bars.slice(-A.M).reduce((a, b) => a + b.c, 0) / A.M, xm = (A.M - 1) / 2;
+  const t0 = ym - A.slope * xm, t1 = ym + A.slope * xm;
+  s += `<line x1="${xs(n - A.M).toFixed(1)}" y1="${y(t0).toFixed(1)}" x2="${xs(n - 1).toFixed(1)}" y2="${y(t1).toFixed(1)}" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  // price tag
+  const col = A.dir === "UP" ? "#22c55e" : A.dir === "DOWN" ? "#ef4444" : "#94a3b8";
+  s += `<rect x="${X1 + 1}" y="${(y(A.px) - 8).toFixed(1)}" width="${339 - X1}" height="16" rx="3" fill="#f3f5f7"/><text x="${(X1 + 340) / 2}" y="${(y(A.px) + 4).toFixed(1)}" text-anchor="middle" fill="#0b0f14" font-size="9" font-weight="800">${fmt(A.px)}</text>`;
+  // RSI panel
+  s += `<text x="${X0}" y="${R0 - 6}" fill="#7d8e9e" font-size="9">RSI ${A.rsi[A.rsi.length - 1].toFixed(0)}</text>`;
+  s += `<rect x="${X0}" y="${ry(70).toFixed(1)}" width="${X1 - X0}" height="${(ry(30) - ry(70)).toFixed(1)}" fill="rgba(167,139,250,.07)"/>`;
+  for (const lv of [30, 50, 70]) s += `<line x1="${X0}" y1="${ry(lv).toFixed(1)}" x2="${X1}" y2="${ry(lv).toFixed(1)}" stroke="#26303a" stroke-width=".7" ${lv === 50 ? 'stroke-dasharray="2 3"' : ""}/><text x="${X1 + 4}" y="${(ry(lv) + 3).toFixed(1)}" fill="#7d8e9e" font-size="8">${lv}</text>`;
+  s += `<polyline fill="none" stroke="#a78bfa" stroke-width="1.4" points="${A.rsi.slice(A.S).map((r, i) => `${xs(i).toFixed(1)},${ry(r).toFixed(1)}`).join(" ")}"/>`;
+  s += `<text x="${X0}" y="${Y1 + 12}" fill="#7d8e9e" font-size="9">${fmtT(V[0].t)}</text><text x="${X1}" y="${Y1 + 12}" text-anchor="end" fill="#7d8e9e" font-size="9">now</text>`;
+  $("crSvg").innerHTML = s;
+  // words
+  $("crBig").textContent = A.dir ? `${A.dir === "UP" ? "▲" : "▼"} Leans ${A.dir} (${Math.max(A.ups, A.downs)}/6)` : `– Mixed (${A.ups} up / ${A.downs} down)`;
+  $("crBig").style.color = col; $("crWhen").textContent = `${c} · ${crTf}-min candles`;
+  $("crRead").innerHTML = A.R.map(([d, t]) => `<div>${d === "UP" ? '<b class="u">▲</b>' : d === "DOWN" ? '<b class="d">▼</b>' : '<b class="dim">–</b>'} ${t}</div>`).join("") + (A.stretch ? `<div>⚠️ ${A.stretch}</div>` : "");
+  if (c === coin) chartRead = {dir: A.dir};
+  // what a trader would do
+  let msg;
+  if (c !== coin) msg = A.dir ? `Chart leans ${A.dir}. Switch the top tabs to ${c} to compare with the bot's call.` : `No clear picture on ${c}. A trader would wait.`;
+  else {
+    const ring = crCall === "UP" || crCall === "DOWN" ? crCall : null, ws0 = Math.floor(Date.now() / WIN) * WIN, g = hist[ws0] && hist[ws0].gl;
+    if (!A.dir) msg = "⚪ Mixed chart. A trader would wait for a cleaner setup.";
+    else if (!ring) msg = `Chart leans ${A.dir} but the ring says EVEN. A trader would wait.`;
+    else if (A.dir !== ring) msg = `⚠️ Chart says ${A.dir} but the ring says ${ring}. When they disagree, a trader sits it out.`;
+    else if (g && g.side === ring) msg = `🟢 Chart, ring and Green light all say ${ring}. This is the kind of setup a trader takes (paper only for us).`;
+    else msg = `✅ Chart agrees with the ring (${ring}). A trader would still wait for a fair Kalshi price (the Green light).`;
+  }
+  $("crDo").textContent = msg;
+}
+function setSig(host, key, txt, kind, tile) {
+  if (!host) return;
+  let el = host.querySelector(`.sig[data-k="${key}"]`);
+  if (!el) { el = document.createElement("span"); el.dataset.k = key; host.appendChild(el); }
+  el.className = "sig " + kind + (tile ? " sigTile" : ""); el.textContent = txt;
+}
+const dirSig = d => d === "UP" ? ["▲ UP", "u"] : d === "DOWN" ? ["▼ DOWN", "d"] : ["– EVEN", "n"];
+function drawSignals(ws, now, call, px, open, k) {
+  const el = (now - ws) / MIN, T = id => ($(id) ? $(id).textContent : "");
+  const firstDir = t => /^\s*(Leans\s+)?UP/.test(t) ? "UP" : /^\s*(Leans\s+)?DOWN/.test(t) ? "DOWN" : null;
+  const S = {};
+  S.ring = call === "UP" || call === "DOWN" ? call : null;
+  S.chart = px > open ? "UP" : px < open ? "DOWN" : null;
+  S.stack = firstDir(T("stkBig"));
+  S.early = firstDir(T("eCall"));
+  S.learn = lrnNow && lrnNow.ws === ws && lrnNow.c !== "NO CALL" ? lrnNow.c : null;
+  const pl = T("gPl"); S.press = /BUY/.test(pl) ? "UP" : /SELL/.test(pl) ? "DOWN" : null;
+  const mv = T("momV"); S.mom = mv === "Rising" ? "UP" : mv === "Falling" ? "DOWN" : null;
+  S.trades = flow && flow.buy + flow.sell > 0 ? (flow.buy / (flow.buy + flow.sell) > 0.6 ? "UP" : flow.buy / (flow.buy + flow.sell) < 0.4 ? "DOWN" : null) : null;
+  S.book = book && book.bid + book.ask > 0 ? (book.bid / (book.bid + book.ask) > 0.55 ? "UP" : book.bid / (book.bid + book.ask) < 0.45 ? "DOWN" : null) : null;
+  const kh = $("kedge").innerHTML, kYes = kh.includes("✓"), kSide = /Up looks/.test(kh) ? "UP" : /Down looks/.test(kh) ? "DOWN" : null;
+  const flip = parseFloat(T("gFv")), jumpy = T("jumpV");
+  // card badges
+  const B = (d, wait) => d ? dirSig(d) : [wait || "– NONE", wait ? "w" : "n"];
+  setSig(document.querySelector("#stk .row b"), "s", ...B(S.stack, el < 7 ? "WAIT" : "– NONE"));
+  setSig(document.querySelector("#early .row b"), "s", ...B(S.early));
+  setSig(document.querySelector("#lrn .row b"), "s", ...B(S.learn, el < 5 ? "WAIT" : lrnNow && lrnNow.ws === ws ? "– NONE" : "WAIT"));
+  const gk = document.querySelectorAll("#meters .gauge .k");
+  setSig(gk[0], "s", ...B(S.press));
+  setSig(gk[1], "s", ...(isNaN(flip) ? ["–", "n"] : flip < 10 ? ["SAFE", "u"] : flip < 25 ? ["OK", "w"] : ["RISKY", "d"]));
+  setSig($("bsHost"), "s", ...B(S.trades || S.book));
+  setSig($("kHost"), "s", ...(kYes && kSide ? [`YES · ${kSide === "UP" ? "▲ UP" : "▼ DOWN"}`, kSide === "UP" ? "u" : "d"] : ["NO BET", "n"]));
+  const tiles = [...document.querySelectorAll(".extra .grid .card")];
+  if (tiles.length >= 4) {
+    setSig(tiles[0], "s", ...(isNaN(flip) ? ["–", "n"] : flip < 10 ? ["SAFE", "u"] : flip < 25 ? ["CLOSE", "w"] : ["V. CLOSE", "d"]), true);
+    setSig(tiles[1], "s", ...dirSig(S.mom), true);
+    setSig(tiles[2], "s", ...(jumpy === "Jumpy" ? ["⚠ RISKY", "w"] : jumpy === "Calm" ? ["CALM", "u"] : ["OK", "n"]), true);
+    setSig(tiles[3], "s", ...(T("actV") === "High" ? ["BUSY", "w"] : T("actV") === "Quiet" ? ["QUIET", "n"] : ["NORMAL", "n"]), true);
+  }
+  // summary grid
+  const items = [["Ring", S.ring], ["Learned", S.learn], ["Kalshi", kYes ? kSide : null], ["Chart read", chartRead ? chartRead.dir : null], ["Stack", S.stack], ["Early", S.early],
+                 ["Pressure", S.press], ["Momentum", S.mom], ["Order book", S.book]];
+  $("sigGrid").innerHTML = items.map(([n, d]) => {
+    const [t, c] = n === "Kalshi" ? (d ? [`YES ${d === "UP" ? "▲" : "▼"}`, d === "UP" ? "u" : "d"] : ["NO", "n"]) : d ? dirSig(d) : ["–", "n"];
+    const col = c === "u" ? "rgba(34,197,94,.5)" : c === "d" ? "rgba(239,68,68,.5)" : "rgba(148,163,184,.2)";
+    return `<div class="sc" style="border-color:${col};background:${c === "u" ? "rgba(34,197,94,.10)" : c === "d" ? "rgba(239,68,68,.10)" : "transparent"}"><b style="color:${c === "u" ? "#4ade80" : c === "d" ? "#f87171" : "#94a3b8"}">${t}</b><span>${n}</span></div>`;
+  }).join("");
+  const ups = items.filter(i => i[1] === "UP").length, downs = items.filter(i => i[1] === "DOWN").length;
+  const big3 = [S.ring, S.learn, kYes ? kSide : null], allMatch = S.ring && big3.every(d => d === S.ring);
+  const h = $("sigHead");
+  if (allMatch) { h.textContent = `✅ All 3 main signals match: ${S.ring}`; h.style.color = S.ring === "UP" ? "var(--upt)" : "var(--downt)"; }
+  else if (!S.ring) { h.textContent = "⚪ Ring says EVEN · stay out"; h.style.color = "var(--none)"; }
+  else { const miss = [!S.learn ? (el < 5 ? "Learned (waits for min 5)" : "Learned") : S.learn !== S.ring ? "Learned" : null, kYes && kSide === S.ring ? null : "Kalshi"].filter(Boolean);
+    h.textContent = `❌ Don't match yet · ${miss.join(" + ")}`; h.style.color = "#fbbf24"; }
+  h.title = `${ups} point Up · ${downs} point Down`;
+  h.insertAdjacentHTML("beforeend", `<div class="dim" style="font:500 13px Inter,sans-serif;margin-top:2px">${ups} of ${items.length} point Up ▲ · ${downs} point Down ▼</div>`);
+}
+function drawLearnedEarly(ws, now, show) {
+  const LE = learnedEarly(), cur = server && server.windows ? server.windows[ws] : null, el = (now - ws) / MIN;
+  let live = null;
+  if (LE.model && cur && cur.e2 && cur.e2.p != null) { const q = lrPredict(LE.model, FEATS_E.map(([, f]) => f(cur.e2))); live = {q, c: callFor(q)}; }
+  const pc = x => Math.round(100 * x);
+  let t = `<b>Learned early</b> · `;
+  if (!LE.model) t += `<span class="dim">needs 30 finished windows (has ${LE.nTrain})</span>`;
+  else {
+    t += live ? (live.c === "NO CALL" ? `no call (${pc(live.q)}% Up)` : `<b class="${live.c === "UP" ? "u" : "d"}">${live.c} ${pc(live.c === "UP" ? live.q : 1 - live.q)}%</b>`) : `<span class="dim">${el < 2.5 ? "calls at minute 2–3" : "no minute-2 data this window"}</span>`;
+    if (LE.oos.length >= 10) t += `<br><span class="dim">On ${LE.oos.length} unseen windows: learned ${LE.A.rt}/${LE.A.cs} right (miss ${LE.A.miss.toFixed(3)}) · formula ${LE.B.rt}/${LE.B.cs} (miss ${LE.B.miss.toFixed(3)})</span> → ` +
+      (LE.proven ? `<b class="u">learned is proven better, so the headline uses it</b>` : `<b>formula stays in charge until learned is proven better</b>`);
+    else t += `<br><span class="dim">Grading starts after window 70 (has ${LE.nTrain}).</span>`;
+  }
+  $("eLrn").innerHTML = t;
+  if (LE.proven && live) {   // swap the headline to the proven-better early call
+    $("eCall").textContent = live.c === "NO CALL" ? `No early lean · ${pc(live.q)}% Up` : `Leans ${live.c} · ${pc(live.c === "UP" ? live.q : 1 - live.q)}% (learned)`;
+    $("eCall").style.color = live.c === "UP" ? "var(--upt)" : live.c === "DOWN" ? "var(--downt)" : "var(--none)";
+    $("early").dataset.lean = live.c;
+  }
+}
+function drawProof() {
+  const W = server && server.windows ? Object.values(server.windows) : [], L = lrnCache, LE = lrnECache;
+  const nTA = W.filter(w => w.rsi != null).length, done = W.filter(w => w.res).length;
+  const row = (ok, name, txt) => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span>${ok ? "✅" : "⏳"}</span><div><b>${name}</b><br><span class="dim">${txt}</span></div></div>`;
+  const G = lrnGrade, bt = typeof greenBacktest === "function" ? greenBacktest() : null;
+  const won = bt ? bt.filter(x => x[0].side === x[1]).length : 0;
+  $("proofList").innerHTML =
+    row(done > 0, "24/7 paper test", `${done} finished windows recorded by the relay for ${coin}`) +
+    row(nTA > 0, "Chart indicators recorded", nTA ? `RSI, Bollinger, VWAP, EMA cross, 5/15-min trend saved in ${nTA} windows` : "starts after you deploy the new relay")+
+    row(!!L.model, "Learned main model", G ? `${G.n} unseen windows · learned ${G.a.rt}/${G.a.cs} vs main ${G.b.rt}/${G.b.cs}` : `training on ${L.nTrain} windows, grading starts at 70`) +
+    row(!!LE.model, "Learned early model (new)", LE.oos && LE.oos.length >= 10 ? `${LE.oos.length} unseen windows · ${LE.proven ? "proven better, now drives the Early call" : "not proven better yet, formula still drives the Early call"}` : `training on ${LE.nTrain} windows, grading starts at 70`) +
+    row(ringUpgrade(), "Ring auto-upgrade", ringUpgrade() ? "the Learned model beat main math on 200+ unseen windows, so the ring uses it from minute 5" : `OFF · switches on only if Learned beats main on 200+ unseen windows (now ${G ? G.n : 0})`) +
+    row(W.length > 0, "Honest % (calibration)", "line under the ring shows how often that % really won") +
+    row(!!bt, "Green light", bt && bt.length ? `same 5 checks on the 24/7 test: ${won}/${bt.length} right` : "scores after enough windows finish") +
+    `<div class="dim" style="margin-top:6px">App version v22 · nothing here changes the main ring unless it's proven better on windows the model never saw.</div>`;
+}
 function drawEarly(ws, now, open, px, k) {
   const E = earlyFor(ws, now, open, px), h = hist[ws] = hist[ws] || {};
   if (!h.callE && now - ws >= 2 * MIN && now - ws < 3 * MIN) { h.callE = callFor(E.p); h.pE = E.p; }
@@ -1217,6 +1651,7 @@ function drawEarly(ws, now, open, px, k) {
   $("eCall").textContent = show.c === "NO CALL" ? `No early lean · ${Math.round(show.p * 100)}% Up` : `Leans ${show.c} · ${Math.round(sideP * 100)}%`;
   $("early").dataset.lean = show.c;
   $("eCall").style.color = show.c === "UP" ? "var(--upt)" : show.c === "DOWN" ? "var(--downt)" : "var(--none)";
+  drawLearnedEarly(ws, now, show);
   const el = (now - ws) / MIN;
   $("eWhen").textContent = locked ? (el < 3 ? "locked at min 2" : `locked at min 2 · now ${Math.round(E.p * 100)}% Up`) : el < 2 ? `locks in ${Math.ceil(2 * 60 - (now - ws) / 1000)}s` : "missed min 2 · live";
   const arrow = x => x > 0.15 ? "↑" : x < -0.15 ? "↓" : "→";
@@ -1302,6 +1737,10 @@ setInterval(refreshDepth, 10000);
 setInterval(refreshKalshi, 2000);
 setInterval(refreshKalshiResults, 60000);
 setInterval(refreshServer, 30000);
+async function refreshCR(force) { await loadCR(force); drawCR(); }
+setInterval(refreshCR, 30000); refreshCR(true);
+for (const [id, fn] of [["crBTC", () => crCoin = "BTC"], ["crXRP", () => crCoin = "XRP"], ["cr1", () => crTf = 1], ["cr5", () => crTf = 5]])
+  $(id).addEventListener("click", () => { fn(); drawCR(); refreshCR(); });
 }
 </script>
 </body>
