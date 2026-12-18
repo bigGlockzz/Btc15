@@ -125,6 +125,7 @@ h1{letter-spacing:.3px}
 <main>
   <div class="top"><h1><span id="coinName">BTC</span> 15-min</h1><span id="win" class="dim"></span></div>
   <div class="seg"><button id="cBTC" type="button">BTC</button><button id="cXRP" type="button">XRP</button></div>
+  <button id="viewBtn" type="button" style="margin:-4px 0 4px;min-height:38px;border-radius:12px;font-weight:700;font-size:14px">⚡ Simple view: ON · tap to show everything</button>
 
   <div class="ring">
     <svg viewBox="0 0 300 300" aria-hidden="true">
@@ -149,6 +150,12 @@ h1{letter-spacing:.3px}
     <div id="blLine" class="dim" style="font-size:12px"></div>
     <div class="dim" style="font-size:11px;letter-spacing:.4px;margin-top:2px">LAST WINDOWS (this phone)</div>
     <div id="blHist"></div>
+  </div>
+
+  <div class="card" id="qc" style="display:flex;flex-direction:column;gap:6px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Quick calls</b><span class="dim" style="font-size:12px">every call · how often it's right</span></div>
+    <div id="qcList"></div>
+    <div class="plain" id="plQc">–</div>
   </div>
 
   <div class="card" id="sigs" style="display:flex;flex-direction:column;gap:8px">
@@ -192,6 +199,7 @@ h1{letter-spacing:.3px}
     </div>
     <div class="boxes" id="stkBoxes"></div>
     <div id="stkWhy" class="dim mono" style="font-size:11px;line-height:1.45">&nbsp;</div>
+    <div id="stkRules"></div>
     <div class="note">Checks minutes 1–7, locks the first rule that passes. Chips show each rule live. Untested · scorecard in Record decides.</div>
   </div>
 
@@ -199,6 +207,7 @@ h1{letter-spacing:.3px}
     <div class="row"><b style="font-size:15px;white-space:nowrap">Early call <span style="font-size:11px;font-weight:700;color:var(--bg);background:var(--dim);border-radius:6px;padding:1px 6px;vertical-align:2px">TEST</span></b><span id="eWhen" class="dim" style="font-size:12px;text-align:right"></span></div>
     <div id="eCall" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;color:var(--none)">–</div>
     <div class="plain" id="plEarly">–</div>
+    <div id="ePicky"></div>
     <div id="eLrn" style="font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.25)">&nbsp;</div>
     <div id="eWhy" class="dim" style="font-size:13px">&nbsp;</div>
     <div id="eEdge" style="font-size:14px;font-weight:700">&nbsp;</div>
@@ -229,13 +238,13 @@ h1{letter-spacing:.3px}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="tgtCard">
     <label for="tgt" style="color:var(--ink);font-size:15px;font-weight:700">Target price / price to beat <span class="dim" style="font-weight:400">(from Kalshi or Polymarket)</span></label>
     <input id="tgt" type="text" inputmode="decimal" placeholder="e.g. 44407.12">
     <div class="dim" style="font-size:12px;margin-top:6px">Optional. Clears itself when a new window starts. Empty = the bot uses the exchanges' opening price.</div>
   </div>
 
-  <div class="card" style="padding:14px 10px 8px">
+  <div class="card" id="pcCard" style="padding:14px 10px 8px">
     <div class="row" style="padding:0 4px;margin-bottom:4px;font-size:15px">
       <span><span id="coinLbl">BTC</span> <b id="price">–</b></span><span id="move" class="dim">–</span>
     </div>
@@ -256,7 +265,7 @@ h1{letter-spacing:.3px}
   </div>
 
 
-  <div class="extra">
+  <div class="extra" id="xCard">
   <div class="xhead">Extra info · not tested, doesn't change the bot's %</div>
   <div class="plain" id="plX">–</div>
   <div class="card" style="display:flex;flex-direction:column;gap:9px">
@@ -275,7 +284,7 @@ h1{letter-spacing:.3px}
   </div>
   </div>
 
-  <div class="card" style="display:flex;flex-direction:column;gap:8px">
+  <div class="card" id="kCard" style="display:flex;flex-direction:column;gap:8px">
     <div class="row"><b id="kHost" style="font-size:15px">Kalshi right now</b><span id="ktick" class="dim" style="font-size:12px"></span></div>
     <div class="row" style="font-size:15px"><span class="dim">Target price</span><b id="ktarget">–</b></div>
     <div class="row" style="font-size:15px"><span class="dim">Up costs / Down costs</span><b id="kprice">–</b></div>
@@ -294,7 +303,7 @@ h1{letter-spacing:.3px}
     <div id="proofList" style="font-size:13px;margin-top:6px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="recCard">
     <div class="row" style="margin-bottom:4px"><b style="font-size:15px">Record</b><button id="snd" type="button">Sound off</button></div>
     <div id="rec" style="font-size:18px;font-weight:800">At minute 5: no calls yet</div>
     <div id="recF" class="dim" style="font-size:13px">Final call: no calls yet</div>
@@ -302,6 +311,7 @@ h1{letter-spacing:.3px}
     <div id="paper247" style="font-size:13px;margin:8px 0 6px;color:var(--ink)"></div>
     <div id="stopRule" style="font-size:13px;margin:6px 0;padding:8px 10px;border-radius:10px;display:none"></div>
     <div class="plain" id="plRec" style="margin:6px 0">–</div>
+    <div id="today" style="font-size:14px;margin:8px 0;padding:10px;border-radius:12px;background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.25)"></div>
     <div id="ptab" style="font-size:13px;margin:4px 0 6px"></div>
     <div id="picky" style="font-size:13px;margin:4px 0 6px"></div>
     <div id="vers" style="font-size:13px;margin:4px 0 6px"></div>
@@ -316,7 +326,7 @@ h1{letter-spacing:.3px}
     <button id="clr" type="button" style="margin-top:10px;color:var(--dim)">Clear history</button>
   </div>
 
-  <p class="note">The bot's % comes from how far the coin has moved since the window opened, compared with the time left and how jumpy
+  <p class="note" id="aboutNote">The bot's % comes from how far the coin has moved since the window opened, compared with the time left and how jumpy
   the price has been. The "extra info" boxes are untested and don't change the %. Early calls are weak (about 55%).
   When Kalshi is connected, the bot measures from Kalshi's own target price, follows Kalshi's rule that the last minute's average decides, and grades windows by Kalshi's results. The live price is an average of several exchanges, like Kalshi's index. Polymarket settles on its own price. Paper test = what minute-5 picks would have done at Kalshi's prices, after Kalshi's fee. Signals only, not advice.</p>
   <details class="card" style="padding:12px 14px">
@@ -858,9 +868,55 @@ function learnedPick(w) {   // paper pick from the learned % on a window it hadn
   if (e.down >= 2 && e.down > e.up && inZone("DOWN", fair, k).ok) return {side: "DOWN", cost: 100 - w.bid, fee: kfee(100 - w.bid)};
   return null;
 }
+function earlyAgree(w) {   // take the early pick only when 3+ of the 4 minute-2 signals point the same way
+  const e = w.e2; if (!e || !e.pick) return null;
+  const side = e.pick.side, d = x => x == null ? null : x >= 0.5 ? "UP" : "DOWN";
+  const votes = [d(e.pE), d(w.__qe), w.st && w.st.side && w.st.m <= 2 ? w.st.side : null, e.price && e.target ? (e.price >= e.target ? "UP" : "DOWN") : null];
+  return votes.filter(v => v === side).length >= 3 ? e.pick : null;
+}
+function earlyPicky() {   // how sure should the early formula be before we trust it?
+  if (!server || !server.windows) return "";
+  const W = Object.values(server.windows).filter(w => w.res && w.e2 && w.e2.pE != null);
+  if (W.length < 20) return "";
+  const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
+  const rows = [0.6, 0.65, 0.7, 0.75, 0.8].map(t => {
+    const xs = W.filter(w => Math.max(w.e2.pE, 1 - w.e2.pE) >= t), right = xs.filter(w => (w.e2.pE >= 0.5 ? "UP" : "DOWN") === w.res).length;
+    const pk = xs.filter(w => w.e2.pick), tot = pk.reduce((s2, w) => s2 + pnlOf(w.e2.pick, w.res, false), 0);
+    return {t, n: xs.length, right, pk: pk.length, tot};
+  });
+  const best = rows.filter(r => r.n >= 15).sort((a, b) => b.right / b.n - a.right / a.n)[0];
+  return `<details style="margin-top:4px"><summary style="font-size:13px">How picky should the early call be? (24/7)</summary><table style="width:100%;font-size:12px;margin-top:4px"><thead><tr><th>Only when sure</th><th>Right</th><th>Paper $</th></tr></thead><tbody>` +
+    rows.map(r => `<tr style="${r.n < 15 ? "opacity:.55" : ""}${best && r.t === best.t ? ";font-weight:700" : ""}"><td>${Math.round(r.t * 100)}%+</td><td>${r.n ? `${r.right}/${r.n} (${Math.round(100 * r.right / r.n)}%)` : "–"}</td><td class="${r.tot >= 0 ? "u" : "d"}">${r.pk ? money(r.tot) + ` (${r.pk})` : "–"}</td></tr>`).join("") +
+    `</tbody></table><div class="dim" style="font-size:11px">${best ? `Most accurate so far: only trusting it at ${Math.round(best.t * 100)}%+ sure.` : "Needs more windows."} Bold = best. Under 15 = too few.</div></details>`;
+}
+function favPick(w, needMain) {   // buy whichever side Kalshi favors at minute 5, only at 50-79c
+  if (!w.bid || !w.ask || w.ask - w.bid > 3) return null;
+  const mid = (w.bid + w.ask) / 2, side = mid >= 50 ? "UP" : "DOWN", cost = side === "UP" ? w.ask : 100 - w.bid;
+  if (cost < 50 || cost > 79) return null;
+  if (needMain && (w.p == null || (w.p >= 0.5 ? "UP" : "DOWN") !== side)) return null;
+  return {side, cost, fee: kfee(cost)};
+}
+function stackRules() {   // which stack rules and lock minutes have really worked
+  if (!server || !server.windows) return "";
+  const W = Object.values(server.windows).filter(w => w.res && w.st && w.st.side);
+  if (W.length < 5) return "";
+  const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
+  const grp = keyf => { const g = {}; for (const w of W) { const k = keyf(w); (g[k] = g[k] || []).push(w); } return g; };
+  const row = (name, ws) => {
+    const right = ws.filter(w => w.st.side === w.res).length, pk = ws.filter(w => w.st.pick), tot = pk.reduce((t, w) => t + pnlOf(w.st.pick, w.res, false), 0);
+    const verdict = ws.length < 10 ? "few" : right / ws.length >= 0.65 && tot >= 0 ? "✅ trust" : right / ws.length < 0.55 || tot < -100 ? "❌ skip" : "meh";
+    return `<tr style="${ws.length < 10 ? "opacity:.55" : ""}"><td>${name}</td><td>${right}/${ws.length} (${Math.round(100 * right / ws.length)}%)</td><td class="${tot >= 0 ? "u" : "d"}">${pk.length ? money(tot) : "–"}</td><td>${verdict}</td></tr>`;
+  };
+  const R = grp(w => w.st.rule), M = grp(w => w.st.m <= 1 ? "minute 1" : w.st.m <= 3 ? "minutes 2–3" : "minutes 4–7");
+  const order = ["TREND", "SCORER", "LAG", "FLIP", "RETEST", "FALLBACK"].filter(r => R[r]);
+  return `<details open style="margin-top:6px"><summary style="font-size:13px">Which stack rules work (24/7)</summary><table style="width:100%;font-size:12px;margin-top:4px"><thead><tr><th>Rule</th><th>Right</th><th>Paper $</th><th></th></tr></thead><tbody>` +
+    order.map(r => row(r, R[r])).join("") + ["minute 1", "minutes 2–3", "minutes 4–7"].filter(m => M[m]).map(m => row("Locked " + m, M[m])).join("") +
+    `</tbody></table><div class="dim" style="font-size:11px">Right = the locked side won. Paper $ = $1 picks that passed your price gates. Under 10 = too few to judge.</div></details>`;
+}
 function paperTable() {
   if (server && server.windows) { const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q;
-    const LE = learnedEarly(); for (const w of Object.values(server.windows)) delete w.__qe; for (const r of LE.oos) r.w.__qe = r.q; }
+    const LE = learnedEarly(); for (const w of Object.values(server.windows)) delete w.__qe; for (const r of LE.oos) r.w.__qe = r.q;
+    const L3 = learned3(); for (const w of Object.values(server.windows)) delete w.__q3; for (const r of L3.oos) r.w.__q3 = r.q; }
   if (!server || !server.windows) return "";
   const done = Object.values(server.windows).filter(w => w.res);
   const V = [
@@ -870,6 +926,13 @@ function paperTable() {
     ["Stack (min 1–7)", w => w.st && w.st.pick],
     ["Learned (unseen, zone)", w => learnedPick(w)],
     ["Learned early (unseen, zone)", w => learnedEarlyPick(w)],
+    ["Minute 3 (main math)", w => w.k3 && w.k3.pick],
+    ["Learned minute 3 (unseen, zone)", w => learned3Pick(w)],
+    ["Kalshi favorite 50–79¢ (min 5)", w => favPick(w, false)],
+    ["Favorite 50–79¢ + main agrees", w => favPick(w, true)],
+    ["Early + Stack agree", w => w.e2 && w.e2.pick && w.st && w.st.side === w.e2.pick.side ? w.e2.pick : null],
+    ["Early + his filters", w => w.e2 && passFilters(w.e2.pick) ? w.e2.pick : null],
+    ["Early agreement (3 of 4)", w => earlyAgree(w)],
   ];
   const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
   const rows = V.map(([name, f]) => {
@@ -1028,6 +1091,13 @@ const FEATS = [
   ["Bitcoin's 1-min move", w => w.xb1 != null ? w.xb1 : NaN],
   ["Bitcoin's 3-min move", w => w.xb3 != null ? w.xb3 : NaN],
   ["Bitcoin's window move", w => w.xbz != null ? Math.max(-4, Math.min(4, w.xbz)) : NaN],
+  ["GARCH jumpiness math", w => w.pG != null ? lg(w.pG) : NaN],
+  ["time-of-day math", w => w.pD != null ? lg(w.pD) : NaN],
+  ["options traders' math (Deribit)", w => w.pI != null ? lg(w.pI) : NaN],
+  ["options fear level (DVOL)", w => w.dv != null ? (w.dv - 50) / 20 : NaN],
+  ["Stack lock", w => w.st && w.st.side && w.st.m <= 5 ? (w.st.side === "UP" ? 1 : -1) : NaN],
+  ["liquidity sweep (chart)", w => w.sw != null ? w.sw : NaN],
+  ["fair value gaps (chart)", w => w.fvg != null ? w.fvg / 2 : NaN],
   ["RSI (chart)", w => w.rsi != null ? w.rsi : NaN],
   ["Bollinger position (chart)", w => w.bbz != null ? w.bbz : NaN],
   ["distance from VWAP (chart)", w => w.vw != null ? w.vw : NaN],
@@ -1095,6 +1165,27 @@ function learnedEarlyPick(w) {   // paper pick from the learned early % on unsee
   return null;
 }
 let lrnGrade = null, ringLearned = false;
+const FEATS_3 = [["minute-3 math", e => e.p != null ? lg(e.p) : NaN], ...FEATS];
+var lrn3Cache = {key: "", model: null, oos: [], nTrain: 0};
+function learned3() {   // learns from what was known at minute 3
+  if (!server || !server.windows) return lrn3Cache;
+  const rows = Object.entries(server.windows).filter(([, w]) => w.res && w.k3 && w.k3.p != null).sort((a, b) => a[0] - b[0])
+    .map(([k, w]) => ({k: +k, w, e: w.k3, x: FEATS_3.map(([, f]) => f(w.k3)), y: w.res === "UP" ? 1 : 0}));
+  const key = coin + ":" + rows.length + ":" + (rows.length ? rows[rows.length - 1].k : 0);
+  if (key === lrn3Cache.key) return lrn3Cache;
+  const WARM = 60, STEP = rows.length > 400 ? 40 : 20, oos = [];
+  let m = null;
+  for (let i = WARM; i < rows.length; i++) { if (!m || (i - WARM) % STEP === 0) m = lrFit(rows.slice(0, i), m && m.w); oos.push({k: rows[i].k, w: rows[i].w, q: lrPredict(m, rows[i].x)}); }
+  lrn3Cache = {key, model: rows.length >= 30 ? lrFit(rows, m && m.w, 300) : null, oos, nTrain: rows.length};
+  return lrn3Cache;
+}
+function learned3Pick(w) {
+  const e = w.k3; if (!e || w.__q3 == null || !e.bid || !e.ask || e.ask - e.bid > 3) return null;
+  const k = {bid: e.bid, ask: e.ask}, fair = Math.round(w.__q3 * 100), ed = edges(fair, k);
+  if (ed.up >= 2 && ed.up >= ed.down && inZone("UP", fair, k).ok) return {side: "UP", cost: e.ask, fee: kfee(e.ask)};
+  if (ed.down >= 2 && ed.down > ed.up && inZone("DOWN", fair, k).ok) return {side: "DOWN", cost: 100 - e.bid, fee: kfee(100 - e.bid)};
+  return null;
+}
 function ringUpgrade() {   // the ring switches to the learned model only after it clearly wins on 200+ unseen windows
   const G = lrnGrade; return !!(G && G.n >= 200 && G.a.miss < G.b.miss - 0.003 && G.a.rt / Math.max(1, G.a.cs) >= G.b.rt / Math.max(1, G.b.cs));
 }
@@ -1225,10 +1316,12 @@ function hoursLine() {
 function versionsTable() {   // main bot vs the test versions, on the relay's finished windows
   if (!server || !server.windows) return "";
   const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q;
+  const L3 = learned3(); for (const w of Object.values(server.windows)) delete w.__q3; for (const r of L3.oos) r.w.__q3 = r.q;
   const done = Object.values(server.windows).filter(w => w.res);
   const V = [["Main bot (min 5)", w => w.p], ["Hour-aware jumpiness (min 5)", w => w.pT], ["Early formula (min 5)", w => w.pE5], ["Fat tails (min 5)", w => w.pF], ["High/low jumpiness (min 5)", w => w.pP],
     ["Bot + Kalshi blend (min 5)", w => { const m = w.mid != null ? w.mid : (w.bid && w.ask ? (w.bid + w.ask) / 2 : null); return w.p != null && m ? sig((lg(w.p) + lg(m / 100)) / 2) : null; }],
-    ["Learned (unseen only)", w => w.__q], ["Early call (min 2)", w => w.e2 && w.e2.pE], ["Stack (min 1–7)", w => w.st && w.st.side ? (w.st.side === "UP" ? w.st.ps : 1 - w.st.ps) : null]];
+    ["Learned (unseen only)", w => w.__q], ["GARCH jumpiness (new)", w => w.pG], ["Time-of-day (new)", w => w.pD], ["Options traders (new)", w => w.pI],
+    ["Minute 3 math (new)", w => w.k3 && w.k3.p], ["Learned minute 3 (unseen)", w => w.__q3], ["Early call (min 2)", w => w.e2 && w.e2.pE], ["Stack (min 1–7)", w => w.st && w.st.side ? (w.st.side === "UP" ? w.st.ps : 1 - w.st.ps) : null]];
   const rows = V.map(([name, f]) => {
     const ws = done.filter(w => f(w) != null);
     if (!ws.length) return `<tr><td>${name}</td><td class="dim">–</td><td class="dim">–</td></tr>`;
@@ -1353,11 +1446,15 @@ function update() {
   drawLearned(ws);
   const nf = newsNow(ws);
   drawGreen(ws, now, call, p, fair, k, nf);
-  crPx = px; crCall = call; drawProof();
+  crPx = px; crCall = call; drawProof(); drawToday();
+  if (server && server.windows && (Date.now() - (window.__srT || 0) > 30000 || window.__srC !== coin)) { window.__srT = Date.now(); window.__srC = coin;
+    const ep = earlyPicky(); if ($("ePicky").dataset.h !== ep) { $("ePicky").innerHTML = ep; $("ePicky").dataset.h = ep; }
+    const h = stackRules(); if ($("stkRules").dataset.h !== h) { $("stkRules").innerHTML = h; $("stkRules").dataset.h = h; } }
   if (crData[(crCoin || coin) + crTf]) drawCR();
   drawSignals(ws, now, call, px, open, k);
   drawPlain(ws, now, call, p, px, open, k);
   drawHistoryCheck(ws, now, px, open, k);
+  drawQuick(ws, now, call, p, k);
   $("news").textContent = nf === 1 ? "⚠ US data-release time · prices can jump" : nf === 2 ? "⚠ Fed time on announcement days · prices can jump" : "";
 
   if (lastCall && call !== lastCall && call !== "NO CALL") beep(call === "UP");
@@ -1389,7 +1486,7 @@ function greenBacktest() {   // same 5 checks on the relay's 24/7 windows (learn
     const side = w.pick.side;
     if (callFor(w.p) !== side || callFor(qOf[key]) !== side) continue;
     if ((w.nf != null ? w.nf : newsNow(+key)) !== 0) continue;
-    ps.push([w.pick, w.res, w.ret60 != null ? (w.ret60 > 0 ? "UP" : "DOWN") === side : null]);
+    ps.push([w.pick, w.res, w.ret60 != null ? (w.ret60 > 0 ? "UP" : "DOWN") === side : null, +key]);
   }
   return ps;
 }
@@ -1400,6 +1497,58 @@ function calibLine(sp, call) {   // how often the ring was right at about this %
   if (W.length < 8) return `few past calls near ${Math.round(sp * 100)}% yet`;
   const right = W.filter(w => (w.p >= 0.5 ? "UP" : "DOWN") === w.res).length;
   return `really right ${Math.round(100 * right / W.length)}% at this level (${right}/${W.length})`;
+}
+function drawToday() {
+  const el = $("today"); if (!el) return;
+  if (!server || !server.windows) { el.textContent = "Today: loading…"; return; }
+  const mid = new Date(); mid.setHours(0, 0, 0, 0); const t0 = mid.getTime();
+  const W = Object.entries(server.windows).filter(([k, w]) => +k >= t0 && w.res).map(([k, w]) => w);
+  const $$ = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
+  const sum = ps => ({n: ps.length, won: ps.filter(([g, r]) => g.side === r).length, tot: ps.reduce((t, [g, r]) => t + pnlOf(g, r, false), 0)});
+  const bt = (typeof greenBacktest === "function" ? greenBacktest() : null) || [];
+  const rows = [
+    ["🟢 Green light", sum(bt.filter(x => x[3] >= t0).map(x => [x[0], x[1]]))],
+    ["Main call", sum(W.filter(w => w.pick).map(w => [w.pick, w.res]))],
+    ["Stack", sum(W.filter(w => w.st && w.st.pick).map(w => [w.st.pick, w.res]))],
+    ["Early call", sum(W.filter(w => w.e2 && w.e2.pick).map(w => [w.e2.pick, w.res]))],
+  ];
+  el.innerHTML = `<b>Today so far (${coin}, since midnight)</b> <span class="dim">· ${W.length} windows finished</span>` +
+    rows.map(([n, r]) => `<div style="display:flex;justify-content:space-between;padding:3px 0"><span>${n}</span><span>${r.n ? `${r.won}/${r.n} won · <b class="${r.tot >= 0 ? "u" : "d"}">${$$(r.tot)}</b>` : `<span class="dim">no picks yet</span>`}</span></div>`).join("") +
+    `<div class="dim" style="font-size:12px;margin-top:4px">Paper only, $1 shares held to the end, after Kalshi's fees. Tap ${coin === "BTC" ? "XRP" : "BTC"} at the top to see the other coin.</div>`;
+}
+function drawQuick(ws, now, call, p, k) {
+  const W = server && server.windows ? Object.values(server.windows).filter(w => w.res) : [], cur = server && server.windows ? server.windows[ws] : null;
+  const el = (now - ws) / MIN, pc = x => Math.round(100 * x), h = hist[ws] || {};
+  const acc = (xs, t = 0.6) => { const c = xs.filter(([q]) => q != null && (q >= t || q <= 1 - t)); const r = c.filter(([q, res]) => (q >= 0.5 ? "UP" : "DOWN") === res).length; return c.length ? {r: r / c.length, n: c.length} : null; };
+  const side = q => q == null ? null : q >= 0.6 ? "UP" : q <= 0.4 ? "DOWN" : "EVEN";
+  const dirTxt = (d, q) => d === "UP" || d === "DOWN" ? `${d === "UP" ? "▲ UP" : "▼ DOWN"}${q != null ? " " + pc(d === "UP" ? q : 1 - q) + "%" : ""}` : d === "EVEN" ? "– EVEN" : null;
+  const L3 = learned3(), bt = (typeof greenBacktest === "function" ? greenBacktest() : null) || [];
+  let q3 = null; if (L3.model && cur && cur.k3 && cur.k3.p != null) q3 = lrPredict(L3.model, FEATS_3.map(([, f]) => f(cur.k3)));
+  const stRule = cur && cur.st && cur.st.rule, stW = W.filter(w => w.st && w.st.side && (!stRule || w.st.rule === stRule));
+  const stAcc = stW.length ? {r: stW.filter(w => w.st.side === w.res).length / stW.length, n: stW.length} : null;
+  const gW = bt.filter(x => x[0]), gAcc = gW.length ? {r: gW.filter(x => x[0].side === x[1]).length / gW.length, n: gW.length} : null;
+  const ringD = call === "UP" || call === "DOWN" ? call : "EVEN";
+  const rows = [
+    {name: "Early call", when: "min 2", now: cur && cur.e2 && cur.e2.pE != null ? dirTxt(side(cur.e2.pE), cur.e2.pE) : el < 2 ? null : "–", acc: acc(W.filter(w => w.e2).map(w => [w.e2.pE, w.res]), 0.62), wait: el < 2},
+    {name: "Learned min 3", when: "min 3", now: q3 != null ? dirTxt(side(q3), q3) : el < 3.3 ? null : "–", acc: acc(L3.oos.map(r => [r.q, r.w.res])), wait: el < 3.3},
+    {name: "Minute 3 math", when: "min 3", now: cur && cur.k3 ? dirTxt(side(cur.k3.p), cur.k3.p) : el < 3.3 ? null : "–", acc: acc(W.filter(w => w.k3).map(w => [w.k3.p, w.res])), wait: el < 3.3},
+    {name: `Stack${stRule ? " · " + stRule : ""}`, when: cur && cur.st && cur.st.m ? "min " + cur.st.m : "min 1–7", now: cur && cur.st && cur.st.side ? (cur.st.side === "UP" ? "▲ UP" : "▼ DOWN") : cur && cur.st && cur.st.out ? "– NONE" : null, acc: stAcc, wait: !(cur && cur.st)},
+    {name: "Main (ring)", when: "min 5", now: el >= 5 ? dirTxt(ringD, ringD === "EVEN" ? null : p) : null, live: el < 5 ? dirTxt(ringD, ringD === "EVEN" ? null : p) : null, acc: acc(W.map(w => [w.p, w.res])), wait: el < 5},
+    {name: "Learned", when: "min 5", now: lrnNow && lrnNow.ws === ws ? dirTxt(side(lrnNow.q), lrnNow.q) : null, acc: lrnGrade ? {r: lrnGrade.a.rt / Math.max(1, lrnGrade.a.cs), n: lrnGrade.a.cs} : null, wait: el < 5},
+    {name: "🟢 Green light", when: "min 5–10", now: h.gl ? `PLAY ${h.gl.side === "UP" ? "▲ UP" : "▼ DOWN"}` : el >= 10 ? "– none" : null, acc: gAcc, wait: el < 5},
+  ];
+  const ok = rows.filter(r => r.acc && r.acc.n >= 20), best = ok.slice().sort((a, b) => b.acc.r - a.acc.r)[0];
+  const bestEarly = ok.filter(r => /min [123]\b|min 1–7|min 3/.test(r.when) || r.name.startsWith("Stack")).sort((a, b) => b.acc.r - a.acc.r)[0];
+  const col = t => !t ? "var(--dim)" : /UP/.test(t) ? "var(--upt)" : /DOWN/.test(t) ? "var(--downt)" : "var(--dim)";
+  $("qcList").innerHTML = rows.map(r => {
+    const t = r.now || (r.wait ? (r.live ? `<span class="dim">leaning</span> ${r.live}` : "waiting…") : "–");
+    return `<div style="display:grid;grid-template-columns:1fr auto 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div><b style="font-size:14px">${r === best ? "⭐ " : ""}${r.name}</b> <span class="dim" style="font-size:11px">${r.when}</span></div>
+      <div style="font-family:'Space Grotesk',Inter,sans-serif;font-weight:800;font-size:16px;color:${col(r.now || r.live)}">${t}</div>
+      <div style="text-align:right;font-size:12px;${r.acc && r.acc.n < 20 ? "opacity:.5" : ""}">${r.acc ? `right ${pc(r.acc.r)}%` : `<span class="dim">new</span>`}</div></div>`;
+  }).join("") + `<div class="dim" style="font-size:11px;margin-top:4px">"right %" = how often that call won in the 24/7 test (only when it made a call). ⭐ = most accurate. Faded = under 20 calls.</div>`;
+  plain("plQc", best ? `The most accurate call so far is ${best.name.replace("🟢 ", "")} (right ${pc(best.acc.r)}%).${bestEarly && bestEarly !== best ? ` The best early one is ${bestEarly.name} (right ${pc(bestEarly.acc.r)}%).` : ""}` : "Still collecting data for the scores.", "w",
+    h.gl ? `Green light is ON for ${h.gl.side}. That's the play (paper).` : el < 5 ? `For an early heads-up, watch ${bestEarly ? bestEarly.name : "the Stack"}. Only bet if the Green light turns on at minute 5–10.` : "Only bet when the Green light is on. Everything else is a heads-up.");
 }
 function drawGreen(ws, now, call, p, fair, k, nf) {
   const el = (now - ws) / MIN, h = hist[ws] = hist[ws] || {};
@@ -1458,12 +1607,48 @@ function drawGreen(ws, now, call, p, fair, k, nf) {
 }
 // ---------------------------------------------------------------- chart read (like a trader)
 let crCoin = null, crTf = 1, crData = {}, chartRead = null, crPx = null, crCall = null;
+// live candles: Coinbase's ticker feed moves the current candle with every trade
+let crWs = null, crWsProd = null, crDirty = false, crLastTick = 0, crLoading = false;
+function crSocket() {
+  const c = crCoin || coin, prod = COINS[c].cb;
+  if (crWs && crWsProd === prod) return;
+  try { if (crWs) { const o = crWs; crWs = null; o.close(); } } catch (e) {}
+  crWsProd = prod;
+  let ws;
+  try { ws = new WebSocket("wss://ws-feed.exchange.coinbase.com"); } catch (e) { return; }
+  crWs = ws;
+  ws.onopen = () => ws.send(JSON.stringify({type: "subscribe", product_ids: [prod], channels: ["ticker"]}));
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.type !== "ticker" || m.product_id !== crWsProd || !(+m.price > 0)) return;
+    crTick(c, +m.price, Date.parse(m.time) || Date.now(), +m.last_size || 0);
+  };
+  ws.onclose = () => { if (crWs === ws) { crWs = null; setTimeout(crSocket, 3000); } };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+function crTick(c, p, t, v) {
+  crLastTick = Date.now();
+  for (const tf of [1, 5]) {
+    const D = crData[c + tf]; if (!D || !D.bars.length) continue;
+    const bars = D.bars, b0 = Math.floor(t / (tf * MIN)) * tf * MIN, L = bars[bars.length - 1];
+    if (b0 > L.t) { bars.push({t: b0, o: L.c, h: p, l: p, c: p, v, live: true}); if (bars.length > 320) bars.shift(); }
+    else if (b0 === L.t) { L.c = p; L.h = Math.max(L.h, p); L.l = Math.min(L.l, p); L.v += v; L.live = true; }
+  }
+  if ((crCoin || coin) === c) crDirty = true;
+}
+setInterval(() => { if (crDirty) { crDirty = false; drawCR(); } }, 400);
 async function loadCR(force) {
   const c = crCoin || coin, key = c + crTf, d0 = crData[key];
   if (!force && d0 && Date.now() - d0.t < 25000) return;
   try {
     const d = await getJSON(`https://api.exchange.coinbase.com/products/${COINS[c].cb}/candles?granularity=${crTf * 60}`);
-    crData[key] = {t: Date.now(), bars: d.map(([t, l, h, o, c2, v]) => ({t: t * 1000, o, h, l, c: c2, v})).sort((a, b) => a.t - b.t)};
+    const bars = d.map(([t, l, h, o, c2, v]) => ({t: t * 1000, o, h, l, c: c2, v})).sort((a, b) => a.t - b.t);
+    const old = crData[key] && crData[key].bars, L = old && old[old.length - 1], R = bars[bars.length - 1];
+    if (L && R && L.live) {   // keep the live candle the feed has been building (Coinbase's REST candles lag a little)
+      if (L.t > R.t) bars.push(L);
+      else if (L.t === R.t) { R.c = L.c; R.h = Math.max(R.h, L.h); R.l = Math.min(R.l, L.l); R.live = true; }
+    }
+    crData[key] = {t: Date.now(), bars};
   } catch (e) {}
 }
 function emaArr(xs, n) { const a = 2 / (n + 1), out = []; let e = xs[0]; for (const x of xs) { e = a * x + (1 - a) * e; out.push(e); } return out; }
@@ -1528,8 +1713,13 @@ function drawCR() {
   const c = crCoin || coin, D = crData[c + crTf];
   $("crBTC").classList.toggle("on", c === "BTC"); $("crXRP").classList.toggle("on", c === "XRP");
   $("cr1").classList.toggle("on", crTf === 1); $("cr5").classList.toggle("on", crTf === 5);
-  if (!D || D.bars.length < 40) { $("crBig").textContent = "loading chart…"; return; }
-  const live = c === coin && crPx ? crPx : null, A = analyzeCR(D.bars, live);
+  crSocket();
+  if (!D || D.bars.length < 40) {
+    $("crBig").textContent = "loading chart…";
+    if (!crLoading) { crLoading = true; loadCR(true).then(() => { crLoading = false; if (crData[c + crTf]) drawCR(); }); }
+    return;
+  }
+  const feedOn = Date.now() - crLastTick < 10000, live = !feedOn && c === coin && crPx ? crPx : null, A = analyzeCR(D.bars, live);
   const fmt = x => x.toLocaleString(undefined, {minimumFractionDigits: COINS[c].dp === 2 ? 0 : COINS[c].dp, maximumFractionDigits: COINS[c].dp === 2 ? 0 : COINS[c].dp});
   const V = A.bars.slice(A.S), n = V.length, X0 = 4, X1 = 286, Y0 = 8, Y1 = 190, R0 = 228, R1 = 292;
   const xs = i => X0 + (X1 - X0) * (i + 0.5) / n, bw = Math.max(1.5, (X1 - X0) / n * 0.62);
@@ -1572,7 +1762,7 @@ function drawCR() {
   $("crSvg").innerHTML = s;
   // words
   $("crBig").textContent = A.dir ? `${A.dir === "UP" ? "▲" : "▼"} Leans ${A.dir} (${Math.max(A.ups, A.downs)}/6)` : `– Mixed (${A.ups} up / ${A.downs} down)`;
-  $("crBig").style.color = col; $("crWhen").textContent = `${c} · ${crTf}-min candles`;
+  $("crBig").style.color = col; $("crWhen").innerHTML = `${c} · ${crTf}m · ${feedOn ? '<span class="u">● LIVE</span>' : '<span class="dim">loading</span>'}`;
   $("crRead").innerHTML = A.R.map(([d, t]) => `<div>${d === "UP" ? '<b class="u">▲</b>' : d === "DOWN" ? '<b class="d">▼</b>' : '<b class="dim">–</b>'} ${t}</div>`).join("") + (A.stretch ? `<div>⚠️ ${A.stretch}</div>` : "");
   if (c === coin) chartRead = {dir: A.dir};
   // what a trader would do
@@ -1629,6 +1819,13 @@ function drawHistoryCheck(ws, now, px, open, k) {
   } else plain("plHx2", "Kalshi prices aren't loaded yet.", "", "Wait for prices to load.");
 }
 const kdir = d => d === "UP" ? "u" : d === "DOWN" ? "d" : "";
+function stackAdvice(sb) {
+  const rule = (sb.match(/via (\w+)/) || [])[1];
+  const W = server && server.windows ? Object.values(server.windows).filter(w => w.res && w.st && w.st.rule === rule) : [];
+  if (!rule || W.length < 10) return "Not enough history for this rule yet. Treat it as a hint and go by the Bottom line.";
+  const r = W.filter(w => w.st.side === w.res).length / W.length;
+  return r >= 0.65 ? `${rule} locks have been right ${Math.round(100 * r)}% of the time. Good early sign; still check the Bottom line at minute 5.` : `${rule} locks have only been right ${Math.round(100 * r)}% of the time. Don't trust this one.`;
+}
 function plain(id, txt, kind, act) {
   const e = $(id); if (!e) return;
   const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -1646,7 +1843,7 @@ function drawPlain(ws, now, call, p, px, open, k) {
   // each card in one sentence
   const sb = T("stkBig"), sd = dirOf(sb), lag = /LAG/.test(sb);
   plain("plStk", sd ? `Stack says ${sd}. One of its rules passed and locked the call.` : el < 7 ? "Still checking its rules (minutes 1–7). No call yet." : "No rule passed this window, so the stack stays out.", sd ? kd(sd) : "w",
-    sd ? (lag ? "LAG just means one side looked cheap. It's a price bet, not a direction call, so don't follow it. Go by the Bottom line." : "Treat it as a hint only. Only bet if the Green light turns on.") : el < 7 ? "Nothing yet. Keep watching." : "Ignore the stack this window.");
+    sd ? stackAdvice(sb) : el < 7 ? "Nothing yet. Keep watching." : "Ignore the stack this window.");
   const ed = dirOf(T("eCall"));
   plain("plEarly", ed ? `Early guess: ${ed}. It's made at minute 2, so it's riskier than the main call.` : "No early lean: it's too close to call this early.", kd(ed),
     ed ? (el < 5 ? `Don't bet yet. Use it as a heads-up that ${ed} might be coming, and wait for the minute-5 call.` : `Heads-up only. The main call (ring) is in charge now.`) : "Nothing to do. Wait for minute 5.");
@@ -1682,6 +1879,7 @@ function drawPlain(ws, now, call, p, px, open, k) {
   let big, why, kind;
   const g = h.gl;
   if (g) { big = `🟢 PLAY ${g.side} at ${g.cost}¢`; kind = kd(g.side); why = `All 5 checks passed. This is a green-light window. Paper only for now: write it down and see if it wins.`; }
+  else if (el >= 5 && (!k || !k.bid || !k.ask)) { big = "⚪ KALSHI DOWN"; kind = ""; why = "Kalshi's prices aren't loading (maintenance or a hiccup). Stay out until they come back."; }
   else if (el < 5) { big = ring ? `⏳ WAIT · leaning ${ring}` : "⏳ WAIT"; kind = "w"; why = `The main call locks in at minute 5 (in ${Math.ceil(5 - el)} min). Don't jump in early.`; }
   else if (!ring) { big = "⚪ STAY OUT"; kind = ""; why = "Too close to call. Price is right near the target."; }
   else if (el >= 10) { big = "⚪ STAY OUT"; kind = ""; why = "No green light this window, and it's too late to get a good price. Wait for the next window."; }
@@ -1794,10 +1992,13 @@ function drawProof() {
     row(nTA > 0, "Chart indicators recorded", nTA ? `RSI, Bollinger, VWAP, EMA cross, 5/15-min trend saved in ${nTA} windows` : "starts after you deploy the new relay")+
     row(!!L.model, "Learned main model", G ? `${G.n} unseen windows · learned ${G.a.rt}/${G.a.cs} vs main ${G.b.rt}/${G.b.cs}` : `training on ${L.nTrain} windows, grading starts at 70`) +
     row(!!LE.model, "Learned early model (new)", LE.oos && LE.oos.length >= 10 ? `${LE.oos.length} unseen windows · ${LE.proven ? "proven better, now drives the Early call" : "not proven better yet, formula still drives the Early call"}` : `training on ${LE.nTrain} windows, grading starts at 70`) +
+    row(W.some(w => w.pG != null), "New jumpiness math (GARCH, time-of-day, options traders)", (() => { const n = W.filter(w => w.pG != null).length; return n ? `recorded in ${n} windows · scored in "Main bot vs test versions"` : "starts after you deploy relay v9"; })()) +
+    row(W.some(w => w.sw != null), "Liquidity sweeps + fair value gaps (new)", (() => { const n = W.filter(w => w.sw != null).length; return n ? `recorded in ${n} windows · the Learned models test them automatically` : "starts after you deploy relay v9"; })()) +
+    row(W.some(w => w.k3), "Minute-3 call (new)", (() => { const n = W.filter(w => w.k3).length; return n ? `recorded in ${n} windows · Learned minute-3 model training on them` : "starts after you deploy relay v9"; })()) +
     row(ringUpgrade(), "Ring auto-upgrade", ringUpgrade() ? "the Learned model beat main math on 200+ unseen windows, so the ring uses it from minute 5" : `OFF · switches on only if Learned beats main on 200+ unseen windows (now ${G ? G.n : 0})`) +
     row(W.length > 0, "Honest % (calibration)", "line under the ring shows how often that % really won") +
     row(!!bt, "Green light", bt && bt.length ? `same 5 checks on the 24/7 test: ${won}/${bt.length} right` : "scores after enough windows finish") +
-    `<div class="dim" style="margin-top:6px">App version v22 · nothing here changes the main ring unless it's proven better on windows the model never saw.</div>`;
+    `<div class="dim" style="margin-top:6px">App version v25 · nothing here changes the main ring unless it's proven better on windows the model never saw.</div>`;
 }
 function drawEarly(ws, now, open, px, k) {
   const E = earlyFor(ws, now, open, px), h = hist[ws] = hist[ws] || {};
@@ -1893,8 +2094,32 @@ setInterval(refreshDepth, 10000);
 setInterval(refreshKalshi, 2000);
 setInterval(refreshKalshiResults, 60000);
 setInterval(refreshServer, 30000);
-async function refreshCR(force) { await loadCR(force); drawCR(); }
-setInterval(refreshCR, 30000); refreshCR(true);
+async function refreshCR(force) {
+  crSocket();
+  await loadCR(force);
+  const c = crCoin || coin, other = crTf === 1 ? 5 : 1;   // keep the other candle size ready too, so switching is instant
+  if (!crData[c + other]) { const t = crTf; crTf = other; await loadCR(true); crTf = t; }
+  drawCR();
+}
+setInterval(refreshCR, 60000); refreshCR(true);
+let simpleView = true;
+try { simpleView = localStorage.getItem("btc15view") !== "full"; } catch (e) {}
+function applyView() {
+  const hide = ["sigs", "hx", "pcCard", "cr", "stk", "early", "lrn", "meters", "xCard", "tgtCard", "proof", "recCard"];
+  for (const id of hide) { const el = $(id); if (el) el.style.display = simpleView ? "none" : ""; }
+  for (const el of [$("aboutNote"), $("relay") && $("relay").closest("details")]) if (el) el.style.display = simpleView ? "none" : "";
+  $("viewBtn").textContent = simpleView ? "⚡ Simple view: ON · tap to show everything" : "📋 Full view · tap for simple view";
+  $("viewBtn").style.background = simpleView ? "rgba(234,179,8,.15)" : "";
+  $("viewBtn").style.color = simpleView ? "#fbbf24" : "";
+}
+$("viewBtn").addEventListener("click", () => { simpleView = !simpleView; try { localStorage.setItem("btc15view", simpleView ? "simple" : "full"); } catch (e) {} applyView(); window.scrollTo({top: 0}); });
+(function reorderCards() {
+  const main = document.querySelector("main"), anchor = $("relay") && $("relay").closest("details");
+  for (const id of ["bl", "qc", "gl", "kCard", "sigs", "hx", "pcCard", "cr", "stk", "early", "lrn", "meters", "xCard", "tgtCard", "proof", "recCard"]) {
+    const el = $(id); if (el && anchor) main.insertBefore(el, anchor);
+  }
+  applyView();
+})();
 for (const [id, fn] of [["crBTC", () => crCoin = "BTC"], ["crXRP", () => crCoin = "XRP"], ["cr1", () => crTf = 1], ["cr5", () => crTf = 5]])
   $(id).addEventListener("click", () => { fn(); drawCR(); refreshCR(); });
 }
