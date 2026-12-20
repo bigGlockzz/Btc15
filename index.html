@@ -914,9 +914,9 @@ function stackRules() {   // which stack rules and lock minutes have really work
     `</tbody></table><div class="dim" style="font-size:11px">Right = the locked side won. Paper $ = $1 picks that passed your price gates. Under 10 = too few to judge.</div></details>`;
 }
 function paperTable() {
-  if (server && server.windows) { const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q;
-    const LE = learnedEarly(); for (const w of Object.values(server.windows)) delete w.__qe; for (const r of LE.oos) r.w.__qe = r.q;
-    const L3 = learned3(); for (const w of Object.values(server.windows)) delete w.__q3; for (const r of L3.oos) r.w.__q3 = r.q; }
+  if (server && server.windows) { const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) { const ww = server.windows[r.k]; if (ww) ww.__q = r.q; }
+    const LE = learnedEarly(); for (const w of Object.values(server.windows)) delete w.__qe; for (const r of LE.oos) { const ww = server.windows[r.k]; if (ww) ww.__qe = r.q; }
+    const L3 = learned3(); for (const w of Object.values(server.windows)) delete w.__q3; for (const r of L3.oos) { const ww = server.windows[r.k]; if (ww) ww.__q3 = r.q; } }
   if (!server || !server.windows) return "";
   const done = Object.values(server.windows).filter(w => w.res);
   const V = [
@@ -1315,8 +1315,8 @@ function hoursLine() {
 }
 function versionsTable() {   // main bot vs the test versions, on the relay's finished windows
   if (!server || !server.windows) return "";
-  const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) r.w.__q = r.q;
-  const L3 = learned3(); for (const w of Object.values(server.windows)) delete w.__q3; for (const r of L3.oos) r.w.__q3 = r.q;
+  const L = learned(); for (const w of Object.values(server.windows)) delete w.__q; for (const r of L.oos) { const ww = server.windows[r.k]; if (ww) ww.__q = r.q; }
+  const L3 = learned3(); for (const w of Object.values(server.windows)) delete w.__q3; for (const r of L3.oos) { const ww = server.windows[r.k]; if (ww) ww.__q3 = r.q; }
   const done = Object.values(server.windows).filter(w => w.res);
   const V = [["Main bot (min 5)", w => w.p], ["Hour-aware jumpiness (min 5)", w => w.pT], ["Early formula (min 5)", w => w.pE5], ["Fat tails (min 5)", w => w.pF], ["High/low jumpiness (min 5)", w => w.pP],
     ["Bot + Kalshi blend (min 5)", w => { const m = w.mid != null ? w.mid : (w.bid && w.ask ? (w.bid + w.ask) / 2 : null); return w.p != null && m ? sig((lg(w.p) + lg(m / 100)) / 2) : null; }],
@@ -1998,7 +1998,7 @@ function drawProof() {
     row(ringUpgrade(), "Ring auto-upgrade", ringUpgrade() ? "the Learned model beat main math on 200+ unseen windows, so the ring uses it from minute 5" : `OFF · switches on only if Learned beats main on 200+ unseen windows (now ${G ? G.n : 0})`) +
     row(W.length > 0, "Honest % (calibration)", "line under the ring shows how often that % really won") +
     row(!!bt, "Green light", bt && bt.length ? `same 5 checks on the 24/7 test: ${won}/${bt.length} right` : "scores after enough windows finish") +
-    `<div class="dim" style="margin-top:6px">App version v25 · nothing here changes the main ring unless it's proven better on windows the model never saw.</div>`;
+    `<div class="dim" style="margin-top:6px">App version v26 · nothing here changes the main ring unless it's proven better on windows the model never saw.</div>`;
 }
 function drawEarly(ws, now, open, px, k) {
   const E = earlyFor(ws, now, open, px), h = hist[ws] = hist[ws] || {};
