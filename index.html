@@ -409,6 +409,7 @@ let price = null, priceT = 0, src = "", seenOpen = {};
 let flow = null, book = null, lastCall = null, sound = false, actx = null;
 const KHOSTS = ["https://external-api.kalshi.com/trade-api/v2", "https://api.elections.kalshi.com/trade-api/v2"];
 let relay = ""; try { relay = (localStorage.getItem("btc15_relay") || "").trim().replace(/\/+$/, ""); } catch (e) {}
+if (!relay) relay = "https://15minbtc.charleshensonwashere75.workers.dev";   // your relay, built in so every phone and browser works
 let kal = null, kalOK = null;            // current Kalshi 15-min BTC market
 const kalRes = {};                       // window start (ms) -> "UP"/"DOWN" as Kalshi settled it
 
