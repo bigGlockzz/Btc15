@@ -190,6 +190,7 @@ h1{letter-spacing:.3px}
     <div id="fcLight" style="font-size:15px"></div>
     <div id="fcPay" class="g2"></div>
     <div id="fcTwo" class="g2"></div>
+    <div id="fcWhale" style="font-size:14px;margin-top:6px"></div>
     <div id="fcWallet" style="font-size:13px"></div>
     <div id="fcRec" class="dim" style="font-size:11px"></div>
     <div class="plain" id="plFc">–</div>
@@ -406,6 +407,7 @@ let C = COINS[coin], CB = "https://api.exchange.coinbase.com/products/" + C.cb;
 const candles = new Map();          // minute start (ms) -> {o,h,l,c,v}
 const ticks = [];                   // live prices seen while the page is open: [t, price]
 let price = null, priceT = 0, src = "", seenOpen = {};
+let whale = null;   // the biggest 10% of trades in the last 5 minutes: who is behind them (info only)
 let flow = null, book = null, lastCall = null, sound = false, actx = null;
 const KHOSTS = ["https://external-api.kalshi.com/trade-api/v2", "https://api.elections.kalshi.com/trade-api/v2"];
 let relay = ""; try { relay = (localStorage.getItem("btc15_relay") || "").trim().replace(/\/+$/, ""); } catch (e) {}
@@ -542,7 +544,13 @@ async function loadFlow() {   // who is hitting whom: Coinbase "side" is the res
       if (t.side === "sell") buy += +t.size; else sell += +t.size;
     }
     flow = buy + sell > 0 ? {buy, sell} : null;
-  } catch (e) { flow = null; }
+    const t5 = d.filter(t => Date.parse(t.time) >= Date.now() - 5 * MIN).map(t => [+t.size, t.side === "sell"]);
+    if (t5.length >= 20) {
+      const cut = t5.map(x => x[0]).sort((a, b) => a - b)[Math.floor(t5.length * 0.9)];
+      let wb = 0, ws_ = 0, n = 0; for (const [sz, isBuy] of t5) if (sz >= cut) { n++; if (isBuy) wb += sz; else ws_ += sz; }
+      whale = wb + ws_ > 0 ? {score: (wb - ws_) / (wb + ws_), n, t: Date.now()} : null;
+    } else whale = null;
+  } catch (e) { flow = null; whale = null; }
 }
 async function loadBook() {   // Kraken's book, same source the relay uses
   try {
@@ -911,9 +919,19 @@ function paperFrom(items, title, empty) {
 }
 // ---- relay scorecards for every test version
 const passFilters = k => k && k.ps != null && k.cost >= 50 && k.ps <= 0.80 && !(k.edge >= 5 && k.ps < 0.65);   // his 3 entry filters
+const kmfee = c => Math.ceil(1.75 * (c / 100) * (1 - c / 100) - 1e-9);   // waiting-order (maker) fee, a quarter of the normal fee, rounded up (many markets charge none)
 function pnlOf(k, res, cash) {   // cents per $1 share after fees; cash = sell at 90c if the bid got there
-  if (cash && k.c90) return 90 - k.cost - kfee(k.cost) - kfee(90);
-  return (k.side === res ? 100 - k.cost : -k.cost) - kfee(k.cost);
+  const fee = k.maker ? kmfee(k.cost) : kfee(k.cost);
+  if (cash && k.c90) return 90 - k.cost - fee - kfee(90);
+  return (k.side === res ? 100 - k.cost : -k.cost) - fee;
+}
+// waiting order: instead of paying the asking price, the pick waits at the best bid on its side.
+// It only counts as filled if sellers later offered BELOW that price (so someone surely sold to us). Unfilled = no trade.
+function makerOf(k) { return k && k.mk && k.lo != null && k.lo <= k.mk - 1 ? {side: k.side, cost: k.mk, maker: 1, c90: k.c90} : null; }
+function makerNote(list) {   // list = picks that had a waiting-order price
+  const xs = list.filter(k => k && k.mk && k.lo != null); if (!xs.length) return "";
+  const f = xs.filter(k => makerOf(k)).length, saved = xs.filter(k => makerOf(k)).reduce((t, k) => t + (k.cost - k.mk) + (kfee(k.cost) - kmfee(k.mk)), 0);
+  return `<div class="dim" style="font-size:12px;margin-top:4px">💸 Waiting orders: filled ${f} of ${xs.length} (${Math.round(100 * f / xs.length)}%)${f ? `, saving about ${(saved / f).toFixed(1)}¢ per share vs paying the asking price` : ""}. The ones that didn't fill are skipped, so compare the rows' money, not just the wins.</div>`;
 }
 function learnedPick(w) {   // paper pick from the learned % on a window it hadn't seen, with his zone rules
   if (w.__q == null || !w.bid || !w.ask || w.ask - w.bid > 3) return null;
@@ -997,6 +1015,10 @@ function paperTable() {
     ["ETH leans, ours lags (min 2)", w => ethPick(w.e2)],
     ["Main math at minute 10", w => w.l10 && w.l10.pick],
     ["Late lock copy (min 10, 80–90¢)", w => lateLock(w.l10)],
+    ["💸 Waiting order: Fast (min 1)", w => makerOf(w.e1 && w.e1.pick)],
+    ["💸 Waiting order: Early (min 2)", w => makerOf(w.e2 && w.e2.pick)],
+    ["💸 Waiting order: Main (min 5)", w => makerOf(w.pick)],
+    ["💸 Waiting order: Stack", w => makerOf(w.st && w.st.pick)],
   ];
   const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
   const gateList = [];
@@ -1021,6 +1043,7 @@ function paperTable() {
       <span class="dim">⏳ = not enough proof yet. To be ✅ a row must make money, still win with fees doubled, pass a luck check, beat the opposite side at the same prices, and have 100+ picks.</span>
       <details style="margin-top:4px"><summary class="dim" style="font-size:12px">why each row got its mark</summary>${gateList.map(([n, g]) => `<div style="font-size:12px">${g.v === "proven" ? "✅" : g.v === "kill" ? "❌" : "⏳"} ${n}: <span class="dim">${g.why}</span></div>`).join("")}</details></div>`; })()}
     <table style="font-size:13px;margin-top:6px"><thead><tr><th>Version</th><th>Won</th><th>Hold</th><th>Cash 90¢</th><th>Worst dip</th></tr></thead><tbody>${rows}</tbody></table>
+    ${makerNote(done.flatMap(w => [w.pick, w.e1 && w.e1.pick, w.e2 && w.e2.pick, w.st && w.st.pick]))}
     ${graves.length ? `<details style="margin-top:8px"><summary class="dim" style="font-size:13px">🪦 Graveyard (${graves.length}): proven losers after 100+ picks, still tested quietly</summary><p class="note">These kept losing money, so they're hidden from the main table. They're still scored in the background, and if one turns good again it comes back on its own.</p><table style="font-size:12px;opacity:.75"><tbody>${graves.map(r => r.html).join("")}</tbody></table></details>` : ""}
     <p class="note" style="margin-top:6px">$1 shares, after Kalshi's fees. "Hold" keeps the share to the end; "Cash 90¢" sells it if the price reached 90¢ first (checked once a minute). His filters: no shares under 50¢, nothing over 80% sure, and skip big gaps when the bot isn't confident. "Worst dip" = the biggest drop from a high point, so you know how much a bad run costs. Fees are rounded up to the cent, like Kalshi does.</p></details>`;
 }
@@ -1359,6 +1382,15 @@ function drawFast(ws, now, open, px, k) {
     src = `Locked at minute 1 · ${useL ? "learned fast (proven)" : "fast formula"} · updates at minute 2`; locked = true;
   } else if (el >= 0.5 && el < 3 && open && px) { q = earlyFor(ws, now, open, px).p; src = el < 1 ? "Live lean · locks at minute 1" : "Live lean · waiting for the relay's minute-1 lock"; }
   const T = fastThreshold();
+  { const W = whale, el2 = $("fcWhale");
+    if (!W) el2.innerHTML = `🐋 <b>Whales:</b> <span class="dim">quiet / not enough big trades yet</span>`;
+    else {
+      const sc = W.score, lean = sc >= 0.25 ? "BUYING" : sc <= -0.25 ? "SELLING" : "mixed", col = sc >= 0.25 ? "u" : sc <= -0.25 ? "d" : "dim";
+      const buyPct = Math.round(50 + 50 * sc), callSide = q == null ? null : q >= 0.5 ? "UP" : "DOWN";
+      const agree = !callSide || lean === "mixed" ? "" : (lean === "BUYING") === (callSide === "UP") ? ` · <span class="u">agrees with the call</span>` : ` · <span style="color:#fbbf24">against the call</span>`;
+      el2.innerHTML = `🐋 <b>Whales:</b> <b class="${col}">${lean}</b> <span class="dim">(${buyPct}% of the big trades were buys, last 5 min)</span>${agree}<br><span class="dim" style="font-size:11px">Info only. It doesn't change the % until the 7 Gates prove whales help.</span>`;
+    }
+  }
   if (q == null) {
     $("fcBig").textContent = el < 0.5 ? "WAITING…" : "NO FAST CALL"; $("fcBig").style.color = "var(--none)";
     $("fcSub").textContent = el < 0.5 ? `Starts at 0:30 · locks at minute 1` : (!relay || !server || server.error ? "Relay needed for the fast call" : "The relay didn't record this window");
@@ -2434,6 +2466,8 @@ function table5() {
     ["Learned 5-min call (unseen)", w => w.__q5c != null ? pick5FromQ(w.c, w.__q5c) : null],
     ["Fast + call agree", w => w.f && w.f.pick && w.c && w.c.p != null && (w.c.p >= 0.5 ? "UP" : "DOWN") === w.f.pick.side ? w.f.pick : null],
     ["Strong Momentum copy (min 2)", w => smPick(w.c)],
+    ["💸 Waiting order: 5-min fast", w => makerOf(w.f && w.f.pick)],
+    ["💸 Waiting order: 5-min call", w => makerOf(w.c && w.c.pick)],
   ];
   const money2 = c => (c >= 0 ? "+" : "−") + "$" + (Math.abs(c) / 100).toFixed(2);
   const rows = V.map(([name, f]) => {
@@ -2446,6 +2480,7 @@ function table5() {
   }).join("");
   return `<details><summary style="font-size:14px;min-height:28px">📊 5-min record (24/7) + 🚦 7 Gates · ${done.length} finished windows</summary>
     <table style="font-size:13px;margin-top:6px"><thead><tr><th>Call</th><th>Won</th><th>Hold</th><th>Cash 90¢</th></tr></thead><tbody>${rows}</tbody></table>
+    ${makerNote(done.flatMap(w => [w.f && w.f.pick, w.c && w.c.pick]))}
     <p class="note" style="margin-top:6px">$1 shares on Polymarket's 5-minute ${coin} market. Fees are estimated on the safe side (Kalshi's fee formula, rounded up), so real Polymarket results should be a bit better, not worse. ✅ = passes all 7 Gates with 100+ picks, ❌ = proven loser, ⏳ = not enough proof yet. Learned models only count windows they never saw.</p></details>`;
 }
 let t5last = 0;
@@ -2471,7 +2506,7 @@ function draw5(now) {
   else if (cur && cur.f && cur.f.pE != null) { const useL = LF.proven && LF.model; q = useL ? lrPredict(LF.model, FEATS_5.map(([, f]) => f(cur.f))) : cur.f.pE; src = `Locked at minute 1 · ${useL ? "learned 5-min fast (proven)" : "5-min fast formula"} · updates at minute 2`; locked = true; }
   else if (el >= 0.33) { q = pLiveE; src = el < 1 ? "Live lean · locks at minute 1" : "Live lean · waiting for the relay's minute-1 lock"; }
   const diff = px - tgt;
-  $("c5Tgt").innerHTML = `Price to beat <b>${money(tgt)}</b> · ${coin} now <b>${money(px)}</b> <span class="${diff >= 0 ? "u" : "d"}">${diff >= 0 ? "+" : "−"}$${num(Math.abs(diff))}</span><br><span class="dim">Live chance right now: <b class="${pLive >= 0.5 ? "u" : "d"}">${pLive >= 0.5 ? pc(pLive) + "% UP" : pc(1 - pLive) + "% DOWN"}</b> · Polymarket ${pmOk && pm5.up != null ? `Up ${pm5.up}¢ / Down ${100 - pm5.up}¢` : "price loading"}</span>`;
+  $("c5Tgt").innerHTML = `Price to beat <b>${money(tgt)}</b>${pmOk && pm5.exact ? ` <span class="u" style="font-size:12px">✓ Polymarket's exact number</span>` : ` <span class="dim" style="font-size:12px">(close estimate)</span>`} · ${coin} now <b>${money(px)}</b> <span class="${diff >= 0 ? "u" : "d"}">${diff >= 0 ? "+" : "−"}$${num(Math.abs(diff))}</span><br><span class="dim">Live chance right now: <b class="${pLive >= 0.5 ? "u" : "d"}">${pLive >= 0.5 ? pc(pLive) + "% UP" : pc(1 - pLive) + "% DOWN"}</b> · Polymarket ${pmOk && pm5.up != null ? `Up ${pm5.up}¢ / Down ${100 - pm5.up}¢` : "price loading"}</span>`;
   const T = threshold5();
   if (q == null) {
     $("c5Big").textContent = "WAITING…"; $("c5Big").style.color = "var(--none)"; $("c5Grade").innerHTML = "";
