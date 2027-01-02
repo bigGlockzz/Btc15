@@ -44,6 +44,10 @@ h1{margin:0;font-size:20px;font-weight:800}
 .plain.u{border-left-color:#22c55e} .plain.d{border-left-color:#ef4444} .plain.w{border-left-color:#eab308}
 .plain .pw{color:var(--dim);font-weight:500} .plain .act{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.12);color:var(--ink);font-weight:700} .plain .act b{color:#fbbf24}
 #bl{border:2px solid rgba(148,163,184,.3);transition:all .4s}
+/* 5-minute mode: only the 5-min card (and the header) shows */
+body.m5 main > *:not(.keep5){display:none !important}
+body:not(.m5) .only5{display:none !important}
+body.m5 #viewBtn{display:none !important}
 /* easy-read boxes */
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g2:empty{display:none}
@@ -130,8 +134,34 @@ h1{letter-spacing:.3px}
 </head>
 <body>
 <main>
-  <div class="top"><h1><span id="coinName">BTC</span> 15-min</h1><span id="win" class="dim"></span></div>
-  <div class="seg"><button id="cBTC" type="button">BTC</button><button id="cXRP" type="button">XRP</button></div>
+  <div class="top keep5"><h1><span id="coinName">BTC</span> <span id="winLen">15</span>-min</h1><span id="win" class="dim"></span></div>
+  <div class="seg keep5" id="modeSeg" style="border:1px solid rgba(96,165,250,.35)"><button id="m15" type="button" style="font-size:15px;font-weight:800">📊 15-MIN TAB<br><span style="font-size:11px;font-weight:500">Kalshi</span></button><button id="m5b" type="button" style="font-size:15px;font-weight:800">⏱ 5-MIN TAB<br><span style="font-size:11px;font-weight:500">Polymarket</span></button></div>
+  <div class="seg keep5"><button id="cBTC" type="button">BTC</button><button id="cXRP" type="button">XRP</button></div>
+
+  <div class="card keep5 only5" id="c5" style="display:flex;flex-direction:column;gap:8px;border:1px solid rgba(96,165,250,.45)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">⏱ <span id="c5Coin">BTC</span> 5-min call</b><span class="dim" style="font-size:12px" id="c5Clock"></span></div>
+    <div id="c5Big" style="font-family:'Space Grotesk',Inter,sans-serif;font-weight:800;font-size:38px;line-height:1.1">–</div>
+    <div id="c5Grade" style="font-size:14px"></div>
+    <div id="c5Light" style="font-size:16px"></div>
+    <div id="c5Two" class="g2"></div>
+    <div id="c5Sub" class="dim" style="font-size:12px"></div>
+    <div class="plain" id="plC5">–</div>
+  </div>
+
+  <div class="card keep5 only5" id="c5p" style="display:flex;flex-direction:column;gap:8px">
+    <b style="font-size:16px">💲 Price check</b>
+    <div id="c5Tgt" style="font-size:14px;line-height:1.5"></div>
+    <div id="c5Price" style="font-size:15px"></div>
+    <div id="c5Bar"></div>
+    <div id="c5Pay" class="g2"></div>
+  </div>
+
+  <div class="card keep5 only5" id="c5r" style="display:flex;flex-direction:column;gap:8px">
+    <b style="font-size:16px">📈 5-min record</b>
+    <div id="c5Wallet" style="font-size:14px"></div>
+    <div id="c5Rec" class="dim" style="font-size:12px"></div>
+    <div id="c5Table"></div>
+  </div>
   <button id="viewBtn" type="button" style="margin:-4px 0 4px;min-height:38px;border-radius:12px;font-weight:700;font-size:14px">⚡ Simple view: ON · tap to show everything</button>
 
   <div class="ring">
@@ -153,6 +183,7 @@ h1{letter-spacing:.3px}
   <div class="card" id="fc" style="display:flex;flex-direction:column;gap:6px;border:1px solid rgba(250,204,21,.35)">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">⚡ Fast call</b><span class="dim" style="font-size:12px">minute 1–2 · get in early</span></div>
     <div id="fcBig" style="font-family:'Space Grotesk',Inter,sans-serif;font-weight:800;font-size:34px;line-height:1.1">–</div>
+    <div id="fcGrade" style="font-size:14px"></div>
     <div id="fcSub" class="dim" style="font-size:12px"></div>
     <div id="fcPrice" style="font-size:15px"></div>
     <div id="fcBar"></div>
@@ -963,21 +994,33 @@ function paperTable() {
     ["Strong Momentum copy (min 5)", w => smPick(w)],
     ["Polymarket 5¢+ off Kalshi (min 2)", w => gapPick(w.e2)],
     ["ETH leans, ours lags (min 2)", w => ethPick(w.e2)],
+    ["Main math at minute 10", w => w.l10 && w.l10.pick],
+    ["Late lock copy (min 10, 80–90¢)", w => lateLock(w.l10)],
   ];
   const money = c => `${c >= 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
-  const rows = V.map(([name, f]) => {
+  const gateList = [];
+  const rowObjs = V.map(([name, f]) => {
     const ps = done.map(w => [f(w), w.res]).filter(([k]) => k);
-    if (!ps.length) return `<tr><td>${name}</td><td class="dim" colspan="4">no finished picks yet</td></tr>`;
+    if (!ps.length) { gateList.push([name, {v: "wait", why: "no picks yet"}]); return {grave: false, html: `<tr><td>⏳ ${name}</td><td class="dim" colspan="4">no finished picks yet</td></tr>`}; }
+    const G = gatesFor(ps); gateList.push([name, G]);
     let run = 0, peak = 0, dip = 0; for (const [k, r] of ps) { run += pnlOf(k, r, false); peak = Math.max(peak, run); dip = Math.min(dip, run - peak); }
     const won = ps.filter(([k, r]) => k.side === r).length;
     const hold = ps.reduce((t, [k, r]) => t + pnlOf(k, r, false), 0), cash = ps.reduce((t, [k, r]) => t + pnlOf(k, r, true), 0);
     const col = c => `<span class="${c >= 0 ? "u" : "d"}">${money(c)}</span>`;
-    return `<tr><td>${name}</td><td>${won}/${ps.length} <span class="dim">(${Math.round(100 * won / ps.length)}%)</span></td><td>${col(hold)}</td><td>${col(cash)}</td><td class="d">${dip < 0 ? money(dip) : "–"}</td></tr>`;
-  }).join("");
+    return {grave: G.v === "kill" && ps.length >= 100, html: `<tr><td>${G.v === "proven" ? "✅" : G.v === "kill" ? "❌" : "⏳"} ${name}</td><td>${won}/${ps.length} <span class="dim">(${Math.round(100 * won / ps.length)}%)</span></td><td>${col(hold)}</td><td>${col(cash)}</td><td class="d">${dip < 0 ? money(dip) : "–"}</td></tr>`};
+  });
+  const rows = rowObjs.filter(r => !r.grave).map(r => r.html).join(""), graves = rowObjs.filter(r => r.grave);
   const last10 = done.filter(w => w.pick).slice(-10).map(w => w.pick.side), nUp = last10.filter(x => x === "UP").length;
   const alarm = last10.length === 10 && (nUp >= 8 || nUp <= 2) ? `<div style="margin:6px 0;padding:8px;border-radius:10px;border:1px solid #eab308;background:rgba(234,179,8,.12);font-size:13px"><b style="color:#fbbf24">⚠ Side alarm:</b> ${Math.max(nUp, 10 - nUp)} of the last 10 main picks were ${nUp >= 8 ? "UP" : "DOWN"}. The bot may be stuck leaning one way. Be extra careful.</div>` : "";
   return `<details open><summary style="font-size:14px;min-height:28px">Paper tests side by side (24/7)</summary>
-    ${alarm}<table style="font-size:13px;margin-top:6px"><thead><tr><th>Version</th><th>Won</th><th>Hold</th><th>Cash 90¢</th><th>Worst dip</th></tr></thead><tbody>${rows}</tbody></table>
+    ${alarm}${(() => { const P = gateList.filter(([, g]) => g.v === "proven"), K = gateList.filter(([, g]) => g.v === "kill");
+      return `<div style="margin:6px 0;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);font-size:13px;line-height:1.5">
+      <b>🚦 7 Gates check</b><br>✅ <b>Proven:</b> ${P.length ? P.map(([n]) => n).join(", ") : "<span class='dim'>none yet. That's normal, it takes 100+ picks</span>"}<br>
+      ❌ <b>Kill (ignore these):</b> ${K.length ? K.map(([n]) => n).join(", ") : "<span class='dim'>none</span>"}<br>
+      <span class="dim">⏳ = not enough proof yet. To be ✅ a row must make money, still win with fees doubled, pass a luck check, beat the opposite side at the same prices, and have 100+ picks.</span>
+      <details style="margin-top:4px"><summary class="dim" style="font-size:12px">why each row got its mark</summary>${gateList.map(([n, g]) => `<div style="font-size:12px">${g.v === "proven" ? "✅" : g.v === "kill" ? "❌" : "⏳"} ${n}: <span class="dim">${g.why}</span></div>`).join("")}</details></div>`; })()}
+    <table style="font-size:13px;margin-top:6px"><thead><tr><th>Version</th><th>Won</th><th>Hold</th><th>Cash 90¢</th><th>Worst dip</th></tr></thead><tbody>${rows}</tbody></table>
+    ${graves.length ? `<details style="margin-top:8px"><summary class="dim" style="font-size:13px">🪦 Graveyard (${graves.length}): proven losers after 100+ picks, still tested quietly</summary><p class="note">These kept losing money, so they're hidden from the main table. They're still scored in the background, and if one turns good again it comes back on its own.</p><table style="font-size:12px;opacity:.75"><tbody>${graves.map(r => r.html).join("")}</tbody></table></details>` : ""}
     <p class="note" style="margin-top:6px">$1 shares, after Kalshi's fees. "Hold" keeps the share to the end; "Cash 90¢" sells it if the price reached 90¢ first (checked once a minute). His filters: no shares under 50¢, nothing over 80% sure, and skip big gaps when the bot isn't confident. "Worst dip" = the biggest drop from a high point, so you know how much a bad run costs. Fees are rounded up to the cent, like Kalshi does.</p></details>`;
 }
 let stopLvl = "ok";
@@ -1147,6 +1190,9 @@ const FEATS = [
   ["ETH's Kalshi price", w => w.ethm != null ? lg(w.ethm / 100) : NaN],
   ["ETH's move", w => w.ethmv != null ? 3 * Math.max(-1, Math.min(1, w.ethmv)) : NaN],
   ["Polymarket vs Kalshi gap", w => w.pm != null && w.mid != null ? (w.pm - w.mid) / 10 : NaN],
+  ["trend straightness (efficiency)", w => w.er != null ? 2 * w.er - 1 : NaN],
+  ["randomness (entropy)", w => w.ent != null ? 4 * (w.ent - 0.85) : NaN],
+  ["unusual last move (robust z)", w => w.rz != null ? w.rz / 3 : NaN],
 ];
 function lrFit(rows, w0, iters = 140) {   // rows: [{x: raw features, y: 0/1}] -> model with scaling + weights
   const d = rows.length ? rows[0].x.length : FEATS.length, n = rows.length, mu = Array(d).fill(0), sd = Array(d).fill(1), cnt = Array(d).fill(0);
@@ -1237,6 +1283,38 @@ function learnedFastPick(w) {
   if (ed.down >= 2 && ed.down > ed.up && inZone("DOWN", fair, k).ok) return {side: "DOWN", cost: 100 - e.bid};
   return null;
 }
+// ---- the 7 Gates: is a row's profit real, or luck?
+function gatesFor(ps) {
+  const n = ps.length, pn = ps.map(([k, r]) => pnlOf(k, r, false)), hold = pn.reduce((a, b) => a + b, 0);
+  if (n < 30) return {v: "wait", why: `only ${n} picks (needs 30 to judge, 100 to trust)`};
+  const fee2 = ps.reduce((t, [k, r], i) => t + pn[i] - kfee(k.cost), 0);                 // still profitable if fees were twice as big?
+  const opp = ps.reduce((t, [k, r]) => { const c = Math.max(1, Math.min(99, 100 - k.cost)); return t + ((k.side === r ? -c : 100 - c) - kfee(c)); }, 0);   // the opposite side at the same price
+  let seed = 7, lose = 0; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let t = 0; t < 400; t++) { let sm = 0; for (let i = 0; i < n; i++) sm += pn[Math.floor(rnd() * n)]; if (sm <= 0) lose++; }   // luck check: reshuffle the picks 400 times
+  const luck = lose / 400;
+  const g = {profit: hold > 0, fees2: fee2 > 0, luck: luck <= 0.05, beat: hold > opp, sample: n >= 100};
+  const miss = [!g.profit && "loses money", !g.fees2 && "fails at 2× fees", !g.luck && `could be luck (${Math.round(100 * luck)}% of reshuffles lose)`, !g.beat && "doesn't beat the opposite side", !g.sample && `${n}/100 picks`].filter(Boolean);
+  if (!g.profit && n >= 60) return {v: "kill", why: miss.join(" · ")};
+  if (!g.profit) return {v: "wait", why: miss.join(" · ")};
+  if (g.fees2 && g.luck && g.beat && g.sample) return {v: "proven", why: `passes all gates (${n} picks)`};
+  return {v: "wait", why: miss.join(" · ")};
+}
+// letter grades for the fast call: A = very strong, B = strong, C = okay, F = coin flip; each grade shows its real 24/7 record
+const gradeOf = ps => ps >= 0.8 ? "A" : ps >= 0.7 ? "B" : ps >= 0.6 ? "C" : "F";
+const GRADE_COL = {A: "#22c55e", B: "#84cc16", C: "#eab308", F: "#ef4444"};
+function gradeRecord(g) {
+  const W = server && server.windows ? Object.values(server.windows).filter(w => w.res) : [];
+  const useE1 = W.some(w => w.e1 && w.e1.pE != null), slot = w => useE1 ? w.e1 : w.e2;
+  const xs = W.filter(w => slot(w) && slot(w).pE != null && gradeOf(Math.max(slot(w).pE, 1 - slot(w).pE)) === g);
+  const right = xs.filter(w => (slot(w).pE >= 0.5 ? "UP" : "DOWN") === w.res).length;
+  const pk = xs.filter(w => slot(w).pick), pnl = pk.reduce((t, w) => t + pnlOf(slot(w).pick, w.res, false), 0);
+  return {n: xs.length, right, picks: pk.length, pnl};
+}
+function lateLock(e) {   // copy of the "late lock" bots: at minute 10, buy the side the math is 85%+ sure of, only at 80-90c
+  if (!e || e.p == null || !e.bid || !e.ask || e.ask - e.bid > 3) return null;
+  const side = e.p >= 0.5 ? "UP" : "DOWN", ps = Math.max(e.p, 1 - e.p), cost = side === "UP" ? e.ask : 100 - e.bid;
+  return ps >= 0.85 && cost >= 80 && cost <= 90 ? {side, cost} : null;
+}
 function maxPay(ps) {   // the most you can pay for a side that wins ps of the time and still keep 2c of value after the fee
   for (let x = 99; x >= 1; x--) if (ps * 100 - x - kfee(x) >= 2) return x;
   return 0;
@@ -1283,7 +1361,7 @@ function drawFast(ws, now, open, px, k) {
   if (q == null) {
     $("fcBig").textContent = el < 0.5 ? "WAITING…" : "NO FAST CALL"; $("fcBig").style.color = "var(--none)";
     $("fcSub").textContent = el < 0.5 ? `Starts at 0:30 · locks at minute 1` : (!relay || !server || server.error ? "Relay needed for the fast call" : "The relay didn't record this window");
-    $("fcPrice").innerHTML = ""; $("fcLight").innerHTML = ""; $("fcBar").innerHTML = ""; $("fcPay").innerHTML = ""; $("fcTwo").innerHTML = "";
+    $("fcPrice").innerHTML = ""; $("fcLight").innerHTML = ""; $("fcBar").innerHTML = ""; $("fcGrade").innerHTML = ""; $("fcPay").innerHTML = ""; $("fcTwo").innerHTML = "";
     plain("plFc", el < 0.5 ? "The fast call starts 30 seconds into the window." : "No fast call this window.", "w", el < 0.5 ? "Wait a few seconds." : "Use the other cards this window.");
   } else {
     const side = q >= 0.5 ? "UP" : "DOWN", ps = Math.max(q, 1 - q), X = maxPay(ps);
@@ -1300,7 +1378,11 @@ function drawFast(ws, now, open, px, k) {
     else if (spread > 3) why = `Kalshi spread too wide (${spread}¢)`;
     else if (cost > X) why = `too pricey (${cost}¢, max ${X}¢)`;
     else if (cost < 20) why = "long shot under 20¢";
+    const gr = gradeOf(ps), GR = gradeRecord(gr);
+    if (!why && GR.picks >= 20 && GR.pnl < 0) why = `Grade ${gr} picks have lost money (${GR.picks} picks)`;
     const go = !why;
+    $("fcGrade").innerHTML = `<span style="display:inline-block;min-width:30px;text-align:center;padding:2px 8px;border-radius:8px;font-weight:800;font-size:18px;color:#0b0f14;background:${GRADE_COL[gr]}">${gr}</span> ` +
+      `<b>${{A: "Very strong", B: "Strong", C: "Okay", F: "Coin flip"}[gr]}</b> <span class="dim">· Grade ${gr} calls were right ${GR.n ? Math.round(100 * GR.right / GR.n) + "%" : "–"} (${GR.n} calls)${GR.picks ? ` · paper ${GR.pnl >= 0 ? "+" : "−"}$${(Math.abs(GR.pnl) / 100).toFixed(2)}` : ""}</span>`;
     // Kalshi price bar: where the price is now vs the most you should pay
     if (ps >= 0.55 && k && k.bid && k.ask) {
       const upAsk = k.ask, dnAsk = 100 - k.bid, line = side === "UP" ? X : 100 - X, pos = Math.max(2, Math.min(98, (k.bid + k.ask) / 2));
@@ -1328,7 +1410,7 @@ function drawFast(ws, now, open, px, k) {
   const WP = server && server.windows ? Object.entries(server.windows).filter(([, w]) => w.res).sort((a, b) => a[0] - b[0]).map(([, w]) => w) : [];
   const useE1 = WP.some(w => w.e1 && w.e1.pick), wp = WP.map(w => [useE1 ? w.e1 && w.e1.pick : w.e2 && w.e2.pick, w.res]).filter(([kk]) => kk);
   let bal = 100; for (const [kk, r] of wp) bal += 10 * pnlOf(kk, r, false) / kk.cost;
-  $("fcWallet").innerHTML = wp.length ? `💼 <b>Paper wallet:</b> started $100 → <b class="${bal >= 100 ? "u" : "d"}">$${bal.toFixed(2)}</b> <span class="dim">(${wp.length} ${useE1 ? "fast" : "early"} picks, $10 each)</span>` : `💼 <b>Paper wallet:</b> <span class="dim">starts at $100 once picks finish</span>`;
+  $("fcWallet").innerHTML = wp.length ? `💼 <b>Paper wallet:</b> started $100 → <b class="${bal >= 100 ? "u" : "d"}">${bal < 0 ? "−" : ""}$${Math.abs(bal).toFixed(2)}</b> <span class="dim">(${wp.length} ${useE1 ? "fast" : "early"} picks, $10 each)</span>` : `💼 <b>Paper wallet:</b> <span class="dim">starts at $100 once picks finish</span>`;
   $("fcRec").textContent = W.length ? `24/7 record: right ${xs.length ? pc(rt / xs.length) : 0}% when ${pc(T.t)}%+ sure (${xs.length} calls) · paper ${tot >= 0 ? "+" : "−"}$${(Math.abs(tot) / 100).toFixed(2)} on ${pk.length} picks · learned fast ${LF.proven ? "proven ✅" : LF.oos && LF.oos.length ? `not proven yet (${LF.oos.length} unseen)` : `training (${LF.nTrain} windows)`}`
     : "24/7 record starts after you deploy relay v10 (the minute-1 save is new).";
 }
@@ -1558,7 +1640,7 @@ $("snd").addEventListener("click", () => {
 let lastWs = null;
 function update() {
   const now = Date.now(), ws = Math.floor(now / WIN) * WIN;
-  $("win").textContent = `${fmtT(ws)} – ${fmtT(ws + WIN)}`;
+  if (!mode5) $("win").textContent = `${fmtT(ws)} – ${fmtT(ws + WIN)}`;
   if (ws !== lastWs) { const first = lastWs === null; lastWs = ws; $("mkt").value = ""; $("tgt").value = ""; lastCall = null; ticks.length = 0; if (!first) refreshKalshi(); }
   const B = basis(ws), open = B.open, px = B.px;
   if (!px || !open) {
@@ -2183,12 +2265,13 @@ function drawProof() {
     row(!!LE.model, "Learned early model (new)", LE.oos && LE.oos.length >= 10 ? `${LE.oos.length} unseen windows · ${LE.proven ? "proven better, now drives the Early call" : "not proven better yet, formula still drives the Early call"}` : `training on ${LE.nTrain} windows, grading starts at 70`) +
     row(W.some(w => w.pG != null), "New jumpiness math (GARCH, time-of-day, options traders)", (() => { const n = W.filter(w => w.pG != null).length; return n ? `recorded in ${n} windows · scored in "Main bot vs test versions"` : "starts after you deploy relay v9"; })()) +
     row(W.some(w => w.sw != null), "Liquidity sweeps + fair value gaps (new)", (() => { const n = W.filter(w => w.sw != null).length; return n ? `recorded in ${n} windows · the Learned models test them automatically` : "starts after you deploy relay v9"; })()) +
-    row(W.some(w => w.e1), "⚡ Fast call at minute 1 + new early clues (new)", (() => { const n = W.filter(w => w.e1).length; return n ? `recorded in ${n} windows · order flow, whales, volume, funding, BOS, candles, ETH and Polymarket gap all go into the Learned models` : "starts after you deploy relay v10"; })()) +
+    row(W.some(w => w.er != null || (w.e1 && w.e1.er != null)), "Trend straightness, randomness and robust-move clues (new)", (() => { const n = W.filter(w => w.er != null || (w.e1 && w.e1.er != null)).length; return n ? `recorded in ${n} windows · they go into the Learned models, which only use them if they help on unseen windows` : "starts after you deploy relay v11"; })()) +
+    row(W.some(w => w.e1), "⚡ Fast call at minute 1 + early clues", (() => { const n = W.filter(w => w.e1).length; return n ? `recorded in ${n} windows · order flow, whales, volume, funding, BOS, candles, ETH and Polymarket gap all go into the Learned models` : "starts after you deploy relay v10"; })()) +
     row(W.some(w => w.k3), "Minute-3 call", (() => { const n = W.filter(w => w.k3).length; return n ? `recorded in ${n} windows · Learned minute-3 model training on them` : "starts after you deploy relay v9"; })()) +
     row(ringUpgrade(), "Ring auto-upgrade", ringUpgrade() ? "the Learned model beat main math on 200+ unseen windows, so the ring uses it from minute 5" : `OFF · switches on only if Learned beats main on 200+ unseen windows (now ${G ? G.n : 0})`) +
     row(W.length > 0, "Honest % (calibration)", "line under the ring shows how often that % really won") +
     row(!!bt, "Green light", bt && bt.length ? `same 5 checks on the 24/7 test: ${won}/${bt.length} right` : "scores after enough windows finish") +
-    `<div class="dim" style="margin-top:6px">App version v29 · nothing here changes the main ring unless it's proven better on windows the model never saw.</div>`;
+    `<div class="dim" style="margin-top:6px">App version v33 · nothing here changes the main ring unless it's proven better on windows the model never saw.</div>`;
 }
 function drawEarly(ws, now, open, px, k) {
   const E = earlyFor(ws, now, open, px), h = hist[ws] = hist[ws] || {};
@@ -2277,6 +2360,184 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { if
 drawHistory(Date.now());
 openStreams();
 refreshKalshi().then(refreshCandles).then(refreshPrice).then(refreshDepth).then(refreshKalshiResults).then(refreshServer);
+// =============================================================== ⏱ 5-MINUTE BTC (Polymarket) — same brains as the 15-minute bot
+const W5 = 5 * MIN;
+var mode5 = false; try { mode5 = localStorage.getItem("btc15mode") === "5"; } catch (e) {}
+let pm5 = null, server5 = null;
+async function refreshPm5() {
+  if (!mode5 || !relay) return;
+  const want = coin;
+  try { const r = await fetch(relay + "/pm5?coin=" + want, {cache: "no-store"}); const d = await r.json(); pm5 = d && !d.error && want === coin ? {...d, coin: want} : null; } catch (e) { pm5 = null; }
+}
+async function refreshServer5() {
+  if (!mode5 || !relay) return;
+  const want = coin;
+  try { const r = await fetch(relay + "/paper5?coin=" + want, {cache: "no-store"}); const d = await r.json(); if (d && d.windows && want === coin) { server5 = {...d, coin: want}; t5last = 0; } } catch (e) {}
+}
+const FEATS_5 = [["5-min formula", e => e.pE != null ? lg(e.pE) : NaN], ...FEATS];
+const lrn5 = {f: {key: "", oos: [], nTrain: 0}, c: {key: "", oos: [], nTrain: 0}};
+function learned5(slot) {   // walk-forward: every prediction is made by a model that never saw that window
+  const cache = lrn5[slot];
+  if (!server5 || !server5.windows) return cache;
+  const rows = Object.entries(server5.windows).filter(([, w]) => w.res && w[slot] && w[slot].p != null).sort((a, b) => a[0] - b[0])
+    .map(([k, w]) => ({k: +k, w, e: w[slot], x: FEATS_5.map(([, f]) => f(w[slot])), y: w.res === "UP" ? 1 : 0}));
+  const key = rows.length + ":" + (rows.length ? rows[rows.length - 1].k : 0);
+  if (key === cache.key) return cache;
+  const WARM = 80, STEP = rows.length > 400 ? 40 : 20, oos = [];
+  let m = null;
+  for (let i = WARM; i < rows.length; i++) {
+    if (!m || (i - WARM) % STEP === 0) m = lrFit(rows.slice(0, i), m && m.w);
+    oos.push({k: rows[i].k, w: rows[i].w, e: rows[i].e, q: lrPredict(m, rows[i].x), y0: rows[i].y});
+  }
+  const model = rows.length >= 30 ? lrFit(rows, m && m.w, 300) : null;
+  const base = r => slot === "f" ? r.e.pE : r.e.p;
+  const g = f => { const cs = oos.filter(r => f(r) > CONF || f(r) < 1 - CONF), rt = cs.filter(r => (f(r) > 0.5 ? "UP" : "DOWN") === r.w.res).length;
+    const miss = oos.length ? oos.reduce((t, r) => t + (f(r) - r.y0) ** 2, 0) / oos.length : 1; return {cs: cs.length, rt, miss}; };
+  const A = g(r => r.q), B = g(r => base(r) != null ? base(r) : 0.5);
+  const proven = oos.length >= 80 && A.miss < B.miss - 0.002 && (A.cs ? A.rt / A.cs : 0) >= (B.cs ? B.rt / B.cs : 0);
+  lrn5[slot] = {key, model, oos, nTrain: rows.length, A, B, proven};
+  for (const r of oos) r.w["__q5" + slot] = r.q;
+  return lrn5[slot];
+}
+function pick5FromQ(e, q) {   // a paper pick from a probability, with the same 2c edge and price-zone rules as the 15-min bot
+  if (!e || q == null || !e.bid || !e.ask || e.ask - e.bid > 3) return null;
+  const k = {bid: e.bid, ask: e.ask}, fair = Math.round(q * 100), ed = edges(fair, k);
+  if (ed.up >= 2 && ed.up >= ed.down && inZone("UP", fair, k).ok) return {side: "UP", cost: e.ask};
+  if (ed.down >= 2 && ed.down > ed.up && inZone("DOWN", fair, k).ok) return {side: "DOWN", cost: 100 - e.bid};
+  return null;
+}
+function threshold5() {
+  const W = server5 && server5.windows ? Object.values(server5.windows).filter(w => w.res && w.f && w.f.pE != null) : [];
+  let best = {t: 0.65, r: 0, n: 0};
+  for (const t of [0.6, 0.65, 0.7, 0.75, 0.8]) {
+    const xs = W.filter(w => Math.max(w.f.pE, 1 - w.f.pE) >= t); if (xs.length < 20) continue;
+    const r = xs.filter(w => (w.f.pE >= 0.5 ? "UP" : "DOWN") === w.res).length / xs.length;
+    if (r > best.r) best = {t, r, n: xs.length};
+  }
+  return best;
+}
+function grade5Record(g) {
+  const W = server5 && server5.windows ? Object.values(server5.windows).filter(w => w.res && w.f && w.f.pE != null) : [];
+  const xs = W.filter(w => gradeOf(Math.max(w.f.pE, 1 - w.f.pE)) === g), right = xs.filter(w => (w.f.pE >= 0.5 ? "UP" : "DOWN") === w.res).length;
+  const pk = xs.filter(w => w.f.pick), pnl = pk.reduce((t, w) => t + pnlOf(w.f.pick, w.res, false), 0);
+  return {n: xs.length, right, picks: pk.length, pnl};
+}
+function table5() {
+  if (!server5 || !server5.windows) return `<p class="note">The 5-minute record starts once relay v12 is deployed. It saves every 5-minute window 24/7.</p>`;
+  learned5("f"); learned5("c");
+  const done = Object.entries(server5.windows).filter(([, w]) => w.res).sort((a, b) => a[0] - b[0]).map(([, w]) => w);
+  const V = [
+    ["⚡ 5-min fast (min 1)", w => w.f && w.f.pick],
+    ["Learned 5-min fast (unseen)", w => w.__q5f != null ? pick5FromQ(w.f, w.__q5f) : null],
+    ["5-min call (min 2)", w => w.c && w.c.pick],
+    ["Learned 5-min call (unseen)", w => w.__q5c != null ? pick5FromQ(w.c, w.__q5c) : null],
+    ["Fast + call agree", w => w.f && w.f.pick && w.c && w.c.p != null && (w.c.p >= 0.5 ? "UP" : "DOWN") === w.f.pick.side ? w.f.pick : null],
+    ["Strong Momentum copy (min 2)", w => smPick(w.c)],
+  ];
+  const money2 = c => (c >= 0 ? "+" : "−") + "$" + (Math.abs(c) / 100).toFixed(2);
+  const rows = V.map(([name, f]) => {
+    const ps = done.map(w => [f(w), w.res]).filter(([k]) => k);
+    if (!ps.length) return `<tr><td>⏳ ${name}</td><td class="dim" colspan="3">no finished picks yet</td></tr>`;
+    const G = gatesFor(ps), won = ps.filter(([k, r]) => k.side === r).length;
+    const hold = ps.reduce((t, [k, r]) => t + pnlOf(k, r, false), 0), cash = ps.reduce((t, [k, r]) => t + pnlOf(k, r, true), 0);
+    const col = c => `<span class="${c >= 0 ? "u" : "d"}">${money2(c)}</span>`;
+    return `<tr><td>${G.v === "proven" ? "✅" : G.v === "kill" ? "❌" : "⏳"} ${name}</td><td>${won}/${ps.length} <span class="dim">(${Math.round(100 * won / ps.length)}%)</span></td><td>${col(hold)}</td><td>${col(cash)}</td></tr>`;
+  }).join("");
+  return `<details><summary style="font-size:14px;min-height:28px">📊 5-min record (24/7) + 🚦 7 Gates · ${done.length} finished windows</summary>
+    <table style="font-size:13px;margin-top:6px"><thead><tr><th>Call</th><th>Won</th><th>Hold</th><th>Cash 90¢</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note" style="margin-top:6px">$1 shares on Polymarket's 5-minute ${coin} market. Fees are estimated on the safe side (Kalshi's fee formula, rounded up), so real Polymarket results should be a bit better, not worse. ✅ = passes all 7 Gates with 100+ picks, ❌ = proven loser, ⏳ = not enough proof yet. Learned models only count windows they never saw.</p></details>`;
+}
+let t5last = 0;
+function draw5(now) {
+  const ws5 = Math.floor(now / W5) * W5, el = (now - ws5) / MIN, left = Math.max(0, Math.round((ws5 + W5 - now) / 1000));
+  $("c5Clock").textContent = `${String(Math.floor(left / 60))}:${String(left % 60).padStart(2, "0")} left`;
+  $("win").textContent = `${fmtT(ws5)} – ${fmtT(ws5 + W5)}`;
+  const pc = x => Math.round(100 * x), bx = (kk, v, sub, cls = "") => `<div class="bx2"><div class="k">${kk}</div><div class="v ${cls}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+  $("c5Coin").textContent = coin;
+  if (pm5 && pm5.coin && pm5.coin !== coin) pm5 = null;
+  if (server5 && server5.coin && server5.coin !== coin) { server5 = null; lrn5.f = {key: "", oos: [], nTrain: 0}; lrn5.c = {key: "", oos: [], nTrain: 0}; refreshServer5(); refreshPm5(); }
+  const pmOk = pm5 && pm5.ws === ws5, cndl = candles.get(ws5), tgt = pmOk && pm5.target ? pm5.target : cndl ? cndl.o : null, px = price;
+  if (!relay) { $("c5Big").textContent = "RELAY NEEDED"; $("c5Sub").textContent = "Add your relay link in Full view (Relay setup) to turn on the 5-minute bot."; return; }
+  if (!tgt || !px) { $("c5Big").textContent = "LOADING…"; $("c5Big").style.color = "var(--none)"; $("c5Sub").textContent = "Getting the price to beat and Polymarket's prices"; return; }
+  // live chance: price vs the price to beat, with time left; Polymarket settles on the closing price (no averaging)
+  const sig = vol1m(), L = Math.max((ws5 + W5 - now) / MIN, 0.05), z = Math.log(px / tgt) / (sig * Math.sqrt(L));
+  const a3 = closeAgo(3), m3 = a3 ? Math.log(px / a3) / (sig * Math.sqrt(3)) : 0;
+  const F = flow ? (flow.buy - flow.sell) / (flow.buy + flow.sell) : 0, Bk = book && book.bid + book.ask > 0 ? (book.bid - book.ask) / (book.bid + book.ask) : 0;
+  const pLive = Math.min(0.99, Math.max(0.01, Phi(z))), pLiveE = Math.min(0.99, Math.max(0.01, Phi(z + boostOf(m3, F, Bk))));
+  const cur = server5 && server5.windows ? server5.windows[ws5] : null, LF = lrn5.f, LC = lrn5.c;
+  let q = null, src = "", locked = false;
+  if (cur && cur.c && cur.c.p != null && el >= 2) { const useL = LC.proven && LC.model; q = useL ? lrPredict(LC.model, FEATS_5.map(([, f]) => f(cur.c))) : cur.c.p; src = `Locked at minute 2 · ${useL ? "learned 5-min (proven)" : "5-min math"}`; locked = true; }
+  else if (cur && cur.f && cur.f.pE != null) { const useL = LF.proven && LF.model; q = useL ? lrPredict(LF.model, FEATS_5.map(([, f]) => f(cur.f))) : cur.f.pE; src = `Locked at minute 1 · ${useL ? "learned 5-min fast (proven)" : "5-min fast formula"} · updates at minute 2`; locked = true; }
+  else if (el >= 0.33) { q = pLiveE; src = el < 1 ? "Live lean · locks at minute 1" : "Live lean · waiting for the relay's minute-1 lock"; }
+  const diff = px - tgt;
+  $("c5Tgt").innerHTML = `Price to beat <b>${money(tgt)}</b> · ${coin} now <b>${money(px)}</b> <span class="${diff >= 0 ? "u" : "d"}">${diff >= 0 ? "+" : "−"}$${num(Math.abs(diff))}</span><br><span class="dim">Live chance right now: <b class="${pLive >= 0.5 ? "u" : "d"}">${pLive >= 0.5 ? pc(pLive) + "% UP" : pc(1 - pLive) + "% DOWN"}</b> · Polymarket ${pmOk && pm5.up != null ? `Up ${pm5.up}¢ / Down ${100 - pm5.up}¢` : "price loading"}</span>`;
+  const T = threshold5();
+  if (q == null) {
+    $("c5Big").textContent = "WAITING…"; $("c5Big").style.color = "var(--none)"; $("c5Grade").innerHTML = "";
+    $("c5Sub").textContent = "The 5-min call starts 20 seconds in and locks at minute 1";
+    for (const id of ["c5Price", "c5Bar", "c5Light", "c5Pay", "c5Two"]) $(id).innerHTML = "";
+    plain("plC5", "A new 5-minute round just started.", "w", "Wait a few seconds for the first lean.");
+  } else {
+    const side = q >= 0.5 ? "UP" : "DOWN", ps = Math.max(q, 1 - q), X = maxPay(ps);
+    const bid = pmOk ? pm5.bid : null, ask = pmOk ? pm5.ask : null;
+    const cost = bid && ask ? (side === "UP" ? ask : 100 - bid) : null, spread = bid && ask ? ask - bid : null;
+    $("c5Big").textContent = ps < 0.55 ? `TOO CLOSE · ${pc(q)}% Up` : `${side === "UP" ? "▲ UP" : "▼ DOWN"} ${pc(ps)}%`;
+    $("c5Big").style.color = ps < 0.55 ? "var(--none)" : side === "UP" ? "var(--upt)" : "var(--downt)";
+    $("c5Sub").textContent = src;
+    const gr = gradeOf(ps), GR = grade5Record(gr);
+    $("c5Grade").innerHTML = `<span style="display:inline-block;min-width:30px;text-align:center;padding:2px 8px;border-radius:8px;font-weight:800;font-size:18px;color:#0b0f14;background:${GRADE_COL[gr]}">${gr}</span> <b>${{A: "Very strong", B: "Strong", C: "Okay", F: "Coin flip"}[gr]}</b> <span class="dim">· Grade ${gr} 5-min calls were right ${GR.n ? pc(GR.right / GR.n) + "%" : "–"} (${GR.n})${GR.picks ? ` · paper ${GR.pnl >= 0 ? "+" : "−"}$${(Math.abs(GR.pnl) / 100).toFixed(2)}` : ""}</span>`;
+    $("c5Price").innerHTML = ps < 0.55 ? "" : `Buy ${side} only if it costs <b>${X}¢ or less</b>` + (cost != null ? ` · now <b class="${cost <= X ? "u" : "d"}">${cost}¢ ${cost <= X ? "✅" : "❌"}</b>` : " · Polymarket price loading");
+    let why = "";
+    if (!locked) why = "not locked yet";
+    else if (el >= 3.5) why = "too late for a good entry (after 3:30)";
+    else if (ps < T.t) why = `only ${pc(ps)}% sure (needs ${pc(T.t)}%+)`;
+    else if (cost == null) why = "Polymarket prices not loaded";
+    else if (spread > 3) why = `spread too wide (${spread}¢)`;
+    else if (cost > X) why = `too pricey (${cost}¢, max ${X}¢)`;
+    else if (cost < 20) why = "long shot under 20¢";
+    if (!why && GR.picks >= 20 && GR.pnl < 0) why = `Grade ${gr} 5-min picks have lost money (${GR.picks} picks)`;
+    const go = !why;
+    if (ps >= 0.55 && bid && ask) {
+      const pos = Math.max(2, Math.min(98, (bid + ask) / 2)), line = side === "UP" ? X : 100 - X;
+      $("c5Bar").innerHTML = `<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span class="u">▲ UP ${ask}¢</span><span class="dim" style="font-weight:400">Polymarket price now</span><span class="d">${100 - bid}¢ DOWN ▼</span></div>
+        <div style="position:relative;height:12px;border-radius:6px;margin:5px 0 3px;background:linear-gradient(90deg,#22c55e ${pos}%,#ef4444 ${pos}%)"><div style="position:absolute;left:${pos}%;top:-4px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:#f3f5f7"></div><div style="position:absolute;left:${line}%;top:-3px;height:18px;border-left:2px dashed #facc15"></div></div>`;
+    } else $("c5Bar").innerHTML = "";
+    $("c5Light").innerHTML = go ? `<b style="color:var(--upt)">🟢 GOOD PRICE (paper)</b>` : `<b class="dim">⚪ SKIP · ${why}</b>`;
+    $("c5Pay").innerHTML = ps >= 0.55 && cost ? bx("If it wins", `${(100 / cost).toFixed(2)}x`, `$10 → $${(1000 / cost).toFixed(2)}`, "u") + bx("Risk", `${cost}¢`, `to win ${100 - cost}¢`, cost > X ? "d" : "") : "";
+    const notIn = go ? `Buy ${side}` : ps < 0.55 || el >= 3.5 ? "Skip" : !locked || (cost != null && cost > X) ? "Wait" : "Skip";
+    const nowSide = pLive >= 0.55 ? "UP" : pLive <= 0.45 ? "DOWN" : null, flip = nowSide && nowSide !== side;
+    $("c5Two").innerHTML = ps >= 0.55 ? bx("Not in yet?", notIn, go ? `up to ${X}¢` : why, go ? (side === "UP" ? "u" : "d") : "") + bx(`Already in ${side}?`, flip ? "Careful" : "Hold", flip ? `live price now leans ${nowSide}` : "still agrees", flip ? "d" : "") : "";
+    plain("plC5", ps < 0.55 ? "Too close to call this 5-minute round." : `The 5-min call says ${side}, ${pc(ps)}% sure (Grade ${gr}).`, ps < 0.55 ? "w" : go ? (side === "UP" ? "u" : "d") : "w",
+      go ? `Paper play: ${side} at ${cost}¢ (up to ${X}¢ is OK). Check the result in 5 minutes.` : ps < 0.55 ? "Skip this round. The next one starts soon." : !locked ? "Wait for the lock at minute 1." : cost != null && cost > X ? `Don't buy at ${cost}¢. Only worth it at ${X}¢ or less.` : `Skip this one: ${why}.`);
+  }
+  // wallet + record (refresh at most every 20 s: the learned models are heavy)
+  if (now - t5last > 20000 || !$("c5Rec").innerHTML) {
+    t5last = now;
+    const LF = learned5("f"); learned5("c");
+    const W = server5 && server5.windows ? Object.entries(server5.windows).filter(([, w]) => w.res).sort((a, b) => a[0] - b[0]).map(([, w]) => w) : [];
+    const wp = W.map(w => [w.f && w.f.pick, w.res]).filter(([kk]) => kk);
+    let bal = 100; for (const [kk, r] of wp) bal += 10 * pnlOf(kk, r, false) / kk.cost;
+    $("c5Wallet").innerHTML = wp.length ? `💼 <b>5-min paper wallet:</b> started $100 → <b class="${bal >= 100 ? "u" : "d"}">${bal < 0 ? "−" : ""}$${Math.abs(bal).toFixed(2)}</b> <span class="dim">(${wp.length} fast picks, $10 each)</span>` : `💼 <b>5-min paper wallet:</b> <span class="dim">starts at $100 once picks finish</span>`;
+    const xs = W.filter(w => w.f && w.f.pE != null && Math.max(w.f.pE, 1 - w.f.pE) >= T.t), rt = xs.filter(w => (w.f.pE >= 0.5 ? "UP" : "DOWN") === w.res).length;
+    $("c5Rec").textContent = W.length ? `24/7 record: right ${xs.length ? pc(rt / xs.length) : 0}% when ${pc(T.t)}%+ sure (${xs.length} calls) · ${W.length} finished windows · learned 5-min ${LF.proven ? "proven ✅" : LF.oos && LF.oos.length ? `not proven yet (${LF.oos.length} unseen)` : `training (${LF.nTrain || 0} windows)`}` : "24/7 record starts after you deploy relay v12.";
+    $("c5Table").innerHTML = table5();
+  }
+}
+function applyMode() {
+  document.body.classList.toggle("m5", mode5);
+  $("m15").classList.toggle("on", !mode5); $("m5b").classList.toggle("on", mode5);
+  for (const [b, on] of [[$("m15"), !mode5], [$("m5b"), mode5]]) { b.style.background = on ? "#2563eb" : "transparent"; b.style.color = on ? "#fff" : "#c9d1d9"; b.style.borderColor = on ? "#60a5fa" : "transparent"; }
+  if (!mode5) { lastWs = null; update(); }
+  $("winLen").textContent = mode5 ? "5" : "15";
+  if (mode5) { refreshPm5(); refreshServer5().then(() => { t5last = 0; draw5(Date.now()); }); }
+}
+$("m15").addEventListener("click", () => { mode5 = false; try { localStorage.setItem("btc15mode", "15"); } catch (e) {} applyMode(); window.scrollTo({top: 0}); });
+$("m5b").addEventListener("click", () => { mode5 = true; try { localStorage.setItem("btc15mode", "5"); } catch (e) {} applyMode(); window.scrollTo({top: 0}); });
+setInterval(() => { if (mode5) { refreshPm5(); } }, 4000);
+setInterval(() => { if (mode5) { refreshServer5(); } }, 30000);
+setInterval(() => { if (mode5) { try { draw5(Date.now()); } catch (e) { console.log("5m", e); } } }, 1000);
+applyMode();
+
 setInterval(tick, 1000);
 setInterval(refreshPrice, 5000);
 setInterval(refreshCandles, 30000);
